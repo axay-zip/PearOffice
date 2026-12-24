@@ -13,6 +13,10 @@
     <div class="tables-shell">
       <header class="toolbar" role="toolbar" aria-label="Spreadsheet">
         <div class="toolbar-group">
+          <button id="menu-btn" class="tool-btn compact" type="button" aria-haspopup="menu" aria-expanded="false" title="Menu">
+            <span data-icon="menu" data-icon-size="16"></span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
           <button id="add-sheet" class="tool-btn compact" type="button" disabled title="Add Sheet">
             <span data-icon="plus" data-icon-size="14"></span>
           </button>
@@ -68,6 +72,14 @@
 
       <!-- Sheet tabs across top of canvas (Numbers layout) -->
       <nav id="sheet-tabs-bar" class="sheet-tabs-bar" aria-label="Sheets"></nav>
+
+      <!-- Apple Numbers-style formula bar -->
+      <div class="formula-bar" role="region" aria-label="Formula bar">
+        <input id="formula-ref" class="formula-ref" type="text" value="A1" aria-label="Cell or range reference" disabled />
+        <button id="formula-fx-btn" class="formula-fx-btn" type="button" title="Insert Function (fx)" disabled>fx</button>
+        <input id="formula-input" class="formula-input" type="text" placeholder="Type a value or formula (e.g. =SUM(B2:B6))" aria-label="Formula or cell value" disabled />
+        <button id="formula-apply" class="formula-commit-btn accent" type="button" title="Apply (Enter)" disabled>Apply</button>
+      </div>
 
       <main class="workspace">
         <div id="editor_sdk" class="canvas"></div>
@@ -126,17 +138,16 @@
                   <option value="number">Number</option>
                   <option value="currency">Currency</option>
                   <option value="percent">Percentage</option>
+                  <option value="scientific">Scientific</option>
                   <option value="date">Date &amp; Time</option>
                   <option value="text">Text</option>
-                  <option value="checkbox">Checkbox</option>
-                  <option value="rating">Star Rating</option>
                 </select>
               </section>
               <section class="inspector-section">
                 <h3 class="section-label">Decimals</h3>
                 <div class="control-row">
                   <span class="control-label">Places</span>
-                  <input class="number-input" type="number" min="0" max="10" value="2" />
+                  <input id="cell-decimals" class="number-input" type="number" min="0" max="10" value="2" />
                 </div>
               </section>
             </div>
@@ -190,36 +201,115 @@
             <div class="segmented" role="tablist" aria-label="Organize tabs">
               <button type="button" role="tab" aria-selected="true" data-org-tab="sort">Sort</button>
               <button type="button" role="tab" aria-selected="false" data-org-tab="filter">Filter</button>
-              <button type="button" role="tab" aria-selected="false" data-org-tab="categories">Categories</button>
+              <button type="button" role="tab" aria-selected="false" data-org-tab="data">Data</button>
             </div>
           </div>
           <div class="inspector-scroll">
             <div data-org-pane="sort">
               <section class="inspector-section">
-                <h3 class="section-label">Sort Rows</h3>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--text-secondary);">
-                  Sort the selected range while keeping formulas and XLSX structure intact.
-                </p>
-                <button class="btn" type="button" style="width:100%;" id="sort-now-btn">Sort Selected Range</button>
+                <h3 class="section-label">Sort Table</h3>
+                <div class="control-row">
+                  <span class="control-label">Column</span>
+                  <select id="sort-col-select" class="select-input" aria-label="Sort column"></select>
+                </div>
+                <label class="check-row"><input id="sort-header-chk" type="checkbox" checked /> First row is header</label>
+                <div class="btn-grid-2" style="margin-top:8px;">
+                  <button class="btn primary" type="button" id="sort-asc-btn">Sort A → Z</button>
+                  <button class="btn" type="button" id="sort-desc-btn">Sort Z → A</button>
+                </div>
+                <button class="btn" type="button" style="width:100%;margin-top:8px;" id="sort-now-btn">Sort Selected Range</button>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Quick Select</h3>
+                <div class="btn-grid-2">
+                  <button class="btn" type="button" id="sel-table-btn">Select Table</button>
+                  <button class="btn" type="button" id="sel-all-btn">Select All</button>
+                  <button class="btn" type="button" id="sel-row-btn">Select Row</button>
+                  <button class="btn" type="button" id="sel-col-btn">Select Column</button>
+                </div>
               </section>
             </div>
+
             <div data-org-pane="filter" hidden>
               <section class="inspector-section">
                 <h3 class="section-label">AutoFilter</h3>
-                <p style="margin:0 0 10px;font-size:12px;color:var(--text-secondary);">
-                  Add or toggle filter dropdowns on the header row of the selected table range.
-                </p>
-                <button class="btn" type="button" style="width:100%;" id="filter-toggle-btn">Toggle AutoFilter</button>
+                <div class="btn-grid-2">
+                  <button class="btn" type="button" id="filter-toggle-btn">Toggle Filter</button>
+                  <button class="btn" type="button" id="filter-reapply-btn">Reapply</button>
+                </div>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Filter Rule</h3>
+                <div class="control-row">
+                  <span class="control-label">Column</span>
+                  <select id="filter-col-select" class="select-input" aria-label="Filter column"></select>
+                </div>
+                <div class="control-row">
+                  <span class="control-label">Rule</span>
+                  <select id="filter-op-select" class="select-input" aria-label="Filter condition">
+                    <option value="contains">Contains</option>
+                    <option value="not_contains">Does not contain</option>
+                    <option value="equals">Equals</option>
+                    <option value="not_equals">Does not equal</option>
+                    <option value="gt">Greater than (&gt;)</option>
+                    <option value="gte">Greater or equal (&ge;)</option>
+                    <option value="lt">Less than (&lt;)</option>
+                    <option value="lte">Less or equal (&le;)</option>
+                    <option value="blank">Is blank</option>
+                    <option value="not_blank">Is not blank</option>
+                  </select>
+                </div>
+                <div class="control-row">
+                  <span class="control-label">Value</span>
+                  <input id="filter-val-input" class="select-input" type="text" placeholder="Filter text or number…" />
+                </div>
+                <label class="check-row"><input id="filter-header-chk" type="checkbox" checked /> First row is header</label>
+                <div class="btn-grid-2" style="margin-top:8px;">
+                  <button class="btn primary" type="button" id="filter-apply-btn">Apply Filter</button>
+                  <button class="btn" type="button" id="filter-clear-btn">Clear Filters</button>
+                </div>
               </section>
             </div>
-            <div data-org-pane="categories" hidden>
+
+            <div data-org-pane="data" hidden>
               <section class="inspector-section">
-                <h3 class="section-label">Display Options</h3>
-                <label class="check-row"><input id="toggle-formulas-chk" type="checkbox" /> Show Formulas</label>
-                <label class="check-row"><input id="toggle-zeros-chk" type="checkbox" checked /> Show Zeros</label>
-                <p style="margin:8px 0 0;font-size:11px;color:var(--text-secondary);">
-                  Grouping categories will arrive with native canvas workbooks.
-                </p>
+                <h3 class="section-label">Rows &amp; Columns</h3>
+                <div class="btn-grid-2">
+                  <button class="btn" type="button" id="data-ins-row">Insert Row</button>
+                  <button class="btn" type="button" id="data-del-row">Delete Row</button>
+                  <button class="btn" type="button" id="data-ins-col">Insert Col</button>
+                  <button class="btn" type="button" id="data-del-col">Delete Col</button>
+                </div>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Cells &amp; Layout</h3>
+                <div class="btn-grid-2">
+                  <button class="btn" type="button" id="data-merge-center">Merge &amp; Center</button>
+                  <button class="btn" type="button" id="data-unmerge">Unmerge</button>
+                  <button class="btn" type="button" id="data-wrap">Wrap Text</button>
+                  <button class="btn" type="button" id="data-dedupe">Remove Dupes</button>
+                </div>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Freeze Panes</h3>
+                <div class="btn-grid-2">
+                  <button class="btn" type="button" id="freeze-row-btn">Freeze Row 1</button>
+                  <button class="btn" type="button" id="freeze-col-btn">Freeze Col A</button>
+                </div>
+                <button class="btn" type="button" style="width:100%;margin-top:6px;" id="unfreeze-btn">Unfreeze Panes</button>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Formulas &amp; Cleanup</h3>
+                <div class="btn-grid-2">
+                  <button class="btn primary" type="button" id="open-fn-browser-btn">Functions (fx)</button>
+                  <button class="btn" type="button" id="data-recalc">Recalculate</button>
+                  <button class="btn" type="button" id="data-clear-contents">Clear Values</button>
+                  <button class="btn" type="button" id="data-clear-fmt">Clear Format</button>
+                </div>
+                <div style="margin-top:10px;">
+                  <label class="check-row"><input id="toggle-formulas-chk" type="checkbox" /> Show Formulas</label>
+                  <label class="check-row"><input id="toggle-zeros-chk" type="checkbox" checked /> Show Zeros</label>
+                </div>
               </section>
             </div>
           </div>
@@ -263,6 +353,16 @@
       </p>
       <p><a href="/licenses/ONLYOFFICE-sdkjs-LICENSE.txt" target="_blank" rel="noopener">Read the engine licence</a></p>
       <form method="dialog" class="modal-actions"><button class="btn primary">Close</button></form>
+    </dialog>
+
+    <dialog id="fn-dialog" class="fn-dialog" aria-label="Function Browser">
+      <div class="fn-header">
+        <strong style="font-size:14px;">Functions</strong>
+        <input id="fn-search" class="fn-search" type="search" placeholder="Search SUM, AVERAGE, IF, XLOOKUP…" />
+        <button id="fn-close" class="btn" type="button">Close</button>
+      </div>
+      <div id="fn-cats" class="fn-cats" role="tablist" aria-label="Function categories"></div>
+      <div id="fn-list" class="fn-list" role="list"></div>
     </dialog>
 
     <p id="status" class="status-toast" role="status"></p>

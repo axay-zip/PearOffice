@@ -101,6 +101,7 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
       this.updateSelection({ hasTextSelection: text.length > 0, selectedText: text });
     });
     on("asc_onDocumentModified", (detail) => this.setModified(Boolean(detail)));
+    on("asc_onDocumentModifiedChanged", (detail) => this.setModified(Boolean(detail)));
 
     await waitFor(() => api.isLoadFullApi && api._isLoadedModules(), "Starting the editor");
     window.AscCommon.g_font_loader.fontFilesPath = "/fonts/";
@@ -251,42 +252,93 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
   }
 
   setTextColor(hex) {
-    if (!hex || !this.#api?.put_TextPrColor) return;
+    if (!hex) return;
     const clean = hex.replace("#", "");
     if (!/^[0-9a-f]{6}$/i.test(clean)) return;
     const r = parseInt(clean.slice(0, 2), 16);
     const g = parseInt(clean.slice(2, 4), 16);
     const b = parseInt(clean.slice(4, 6), 16);
-    const color = new window.Asc.asc_CColor();
-    color.put_r(r);
-    color.put_g(g);
-    color.put_b(b);
-    this.#api.put_TextPrColor(color);
-    this.updateSelection({ textColor: rgbToHex(color) });
+    try {
+      const color = new window.Asc.asc_CColor();
+      color.put_r(r);
+      color.put_g(g);
+      color.put_b(b);
+      if (this.#api?.put_TextColor) this.#api.put_TextColor(color);
+      else if (this.#api?.put_TextPrColor) this.#api.put_TextPrColor(color);
+      this.updateSelection({ textColor: rgbToHex(color) });
+    } catch {}
   }
 
   setAlign(mode) {
     const map = { left: 0, right: 1, center: 2, justify: 3 };
-    if (map[mode] === undefined || !this.#api?.put_ParaPrJc) return;
-    this.#api.put_ParaPrJc(map[mode]);
-    this.updateSelection({ align: mode });
+    if (map[mode] === undefined) return;
+    try {
+      if (this.#api?.put_PrAlign) this.#api.put_PrAlign(map[mode]);
+      else if (this.#api?.put_ParaPrJc) this.#api.put_ParaPrJc(map[mode]);
+      this.updateSelection({ align: mode });
+    } catch {}
   }
 
   setLineSpacing(multiple) {
     const n = Number(multiple);
     if (!Number.isFinite(n) || n <= 0) return;
-    if (this.#api?.put_ParaPrSpacingLine) {
-      this.#api.put_ParaPrSpacingLine(n);
+    try {
+      // ONLYOFFICE Word uses LineRule=0 (auto/multiple), Line in 240ths or float multiplier.
+      if (this.#api?.put_PrLineSpacing) this.#api.put_PrLineSpacing(0, Math.round(n * 240));
+      else if (this.#api?.put_ParaPrSpacingLine) this.#api.put_ParaPrSpacingLine(n);
       this.updateSelection({ lineSpacing: n });
-    }
+    } catch {}
   }
 
-  toggleBulletList() { this.#api?.put_ParaPrBullets?.(); }
-  toggleNumberList() { this.#api?.put_ParaPrNumbering?.(); }
-  indent() { this.#api?.put_ParaPrIndRight?.(1) ?? this.#api?.IncrementIndent?.(); }
-  outdent() { this.#api?.DecrementIndent?.(); }
-  insertPageBreak() { this.#api?.InsertPageBreak?.(); }
-  clearFormatting() { this.#api?.ClearFormatting?.(); }
+  toggleBulletList() {
+    try {
+      if (this.#api?.put_ListType) this.#api.put_ListType(1, 0);
+      else this.#api?.put_ParaPrBullets?.();
+    } catch {}
+  }
+  toggleNumberList() {
+    try {
+      if (this.#api?.put_ListType) this.#api.put_ListType(2, 0);
+      else this.#api?.put_ParaPrNumbering?.();
+    } catch {}
+  }
+  indent() { try { this.#api?.IncreaseIndent?.(); } catch {} }
+  outdent() { try { this.#api?.DecreaseIndent?.(); } catch {} }
+  insertPageBreak() {
+    try {
+      // put_AddPageBreak inserts an immediate page break run; put_PageBreak only toggles pageBreakBefore.
+      if (this.#api?.put_AddPageBreak) this.#api.put_AddPageBreak();
+      else if (this.#api?.put_PageBreak) this.#api.put_PageBreak(true);
+    } catch (err) {
+      console.error("[Write] insertPageBreak failed:", err);
+    }
+  }
+  selectAll() {
+    try {
+      this.#api?.WordControl?.m_oLogicDocument?.SelectAll?.();
+    } catch (err) {
+      console.error("[Write] selectAll failed:", err);
+    }
+  }
+  clearFormatting() {
+    try {
+      // ONLYOFFICE spells ClearFormating with one 't'.
+      if (this.#api?.ClearFormating) this.#api.ClearFormating();
+      else this.#api?.ClearFormatting?.();
+    } catch {}
+  }
+  insertShape(preset = "rect") {
+    try { this.#api?.AddShapeOnCurrentPage?.(preset); } catch {}
+  }
+  insertTextBox() {
+    try { this.#api?.AddTextArt?.(0); } catch {}
+  }
+  insertChart(type = 0) {
+    try { this.#api?.asc_addChartDrawingObject?.(type, undefined, true); } catch {}
+  }
+  insertTableOfContents() {
+    try { this.#api?.asc_AddTableOfContents?.(); } catch {}
+  }
 
   setParagraphStyle(styleName) {
     const styleMap = {
@@ -312,23 +364,25 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
     const r = Math.max(1, Math.min(20, Number(rows) || 3));
     const c = Math.max(1, Math.min(12, Number(cols) || 3));
     try {
-      if (this.#api?.InsertTable) {
-        this.#api.InsertTable(r, c);
-      } else if (this.#api?.asc_InsertTable) {
-        this.#api.asc_InsertTable(r, c);
-      }
-    } catch {
-      // Gracefully ignore if document is read-only.
-    }
+      if (this.#api?.put_Table) this.#api.put_Table(c, r);
+      else if (this.#api?.InsertTable) this.#api.InsertTable(r, c);
+      else if (this.#api?.asc_InsertTable) this.#api.asc_InsertTable(r, c);
+    } catch {}
   }
 
   insertComment(text = "") {
     if (!text) return;
     try {
-      this.#api?.AddComment?.(text);
-    } catch {
-      // Gracefully ignore if comments aren't supported in current selection.
-    }
+      if (this.#api?.asc_addComment && window.Asc?.asc_CCommentDataWord) {
+        const data = new window.Asc.asc_CCommentDataWord();
+        data.asc_putText?.(text);
+        data.asc_putUserName?.("Local user");
+        data.asc_putUserId?.("local");
+        this.#api.asc_addComment(data);
+      } else {
+        this.#api?.AddComment?.(text);
+      }
+    } catch {}
   }
 
   getPageCount() {
@@ -370,8 +424,24 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
   setZoom(percent) {
     const clamped = Math.max(50, Math.min(300, Math.round(percent)));
     this.#zoom = clamped;
-    this.#api?.asc_SetZoom?.(clamped);
+    try {
+      if (this.#api?.zoom) this.#api.zoom(clamped);
+      else this.#api?.asc_SetZoom?.(clamped);
+    } catch {}
     return clamped;
+  }
+  zoomIn() {
+    try { if (this.#api?.zoomIn) { this.#api.zoomIn(); this.#zoom = Math.min(300, this.#zoom + 15); return this.#zoom; } } catch {}
+    return this.setZoom(this.#zoom + 15);
+  }
+  zoomOut() {
+    try { if (this.#api?.zoomOut) { this.#api.zoomOut(); this.#zoom = Math.max(50, this.#zoom - 15); return this.#zoom; } } catch {}
+    return this.setZoom(this.#zoom - 15);
+  }
+  zoomReset() {
+    this.#zoom = 100;
+    try { if (this.#api?.zoom100) this.#api.zoom100(); else this.setZoom(100); } catch {}
+    return 100;
   }
 
   get zoom() { return this.#zoom; }

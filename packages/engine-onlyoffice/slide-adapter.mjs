@@ -57,6 +57,7 @@ export class OnlyOfficeSlideAdapter extends OfficeEngineAdapter {
       emit("slide-change", this.#activeSlide);
     });
     on("asc_onDocumentModified", (detail) => this.setModified(Boolean(detail)));
+    on("asc_onDocumentModifiedChanged", (detail) => this.setModified(Boolean(detail)));
     on("asc_onContextMenu", (data) => {
       emit("context-menu", {
         type: data?.get_Type?.() ?? 0,
@@ -142,30 +143,37 @@ export class OnlyOfficeSlideAdapter extends OfficeEngineAdapter {
     this.dispatchEvent(new CustomEvent("slide-change", { detail: this.#activeSlide }));
   }
 
-  addSlide() {
+  addSlide(layoutIndex = 1) {
     try {
-      this.#api?.asc_AddSlide?.();
-    } catch {
-      // Safe no-op.
-    }
+      if (this.#api?.AddSlide) this.#api.AddSlide(layoutIndex);
+      else this.#api?.asc_AddSlide?.();
+    } catch {}
     this.dispatchEvent(new CustomEvent("slides-updated"));
   }
 
   duplicateSlide() {
     try {
-      this.#api?.asc_DuplicateSlide?.();
-    } catch {
-      // Safe no-op.
+      // ONLYOFFICE spells this method DublicateSlide (with a 'b').
+      if (this.#api?.DublicateSlide) this.#api.DublicateSlide();
+      else if (this.#api?.DuplicateSlide) this.#api.DuplicateSlide();
+    } catch (err) {
+      console.error("[Stage] duplicateSlide failed:", err);
     }
     this.dispatchEvent(new CustomEvent("slides-updated"));
+  }
+  selectAll() {
+    try {
+      this.#api?.SelectAllSlides?.();
+    } catch (err) {
+      console.error("[Stage] selectAll failed:", err);
+    }
   }
 
   deleteSlide() {
     try {
-      this.#api?.asc_DeleteSlide?.();
-    } catch {
-      // Safe no-op.
-    }
+      if (this.#api?.DeleteSlide) this.#api.DeleteSlide();
+      else this.#api?.asc_DeleteSlide?.();
+    } catch {}
     this.dispatchEvent(new CustomEvent("slides-updated"));
   }
 
@@ -205,7 +213,49 @@ export class OnlyOfficeSlideAdapter extends OfficeEngineAdapter {
   paste() { try { this.#api?.Paste?.(); } catch {} }
   onContextMenuShow() { try { this.#api?.asc_OnShowContextMenu?.(); } catch {} }
   onContextMenuHide() { try { this.#api?.asc_OnHideContextMenu?.(); } catch {} }
-  addTextBox() { try { this.#api?.asc_AddTextBox?.(); } catch {} }
+  insertTable(rows = 3, cols = 3) {
+    try { this.#api?.put_Table?.(Number(cols) || 3, Number(rows) || 3); } catch {}
+  }
+  insertShape(preset = "rect") {
+    try {
+      if (this.#api?.AddShapeOnCurrentPage) this.#api.AddShapeOnCurrentPage(preset);
+      else this.#api?.StartAddShape?.(preset, true);
+    } catch {}
+  }
+  insertImage() { try { this.#api?.AddImage?.(); } catch {} }
+  insertChart() {
+    try {
+      if (this.#api?.asc_addChartDrawingObject) this.#api.asc_addChartDrawingObject(0, undefined, false);
+      else this.#api?.ChartApply?.();
+    } catch (err) {
+      console.error("[Stage] insertChart failed:", err);
+    }
+  }
+  insertComment(text = "") {
+    if (!text) return;
+    try {
+      if (this.#api?.asc_addComment && window.Asc?.asc_CCommentDataSlide) {
+        const d = new window.Asc.asc_CCommentDataSlide();
+        d.asc_putText?.(text);
+        this.#api.asc_addComment(d);
+      }
+    } catch {}
+  }
+  clearFormatting() { try { this.#api?.ClearFormating?.(); } catch {} }
+  setBold(v) { try { this.#api?.put_TextPrBold?.(Boolean(v)); } catch {} }
+  setItalic(v) { try { this.#api?.put_TextPrItalic?.(Boolean(v)); } catch {} }
+  setUnderline(v) { try { this.#api?.put_TextPrUnderline?.(Boolean(v)); } catch {} }
+  zoomIn() { try { this.#api?.zoomIn?.(); } catch {} }
+  zoomOut() { try { this.#api?.zoomOut?.(); } catch {} }
+  zoomReset() { try { this.#api?.zoom100?.(); } catch {} }
+  addTextBox() {
+    try {
+      if (this.#api?.AddTextArt) this.#api.AddTextArt(0);
+      else this.#api?.asc_AddTextBox?.();
+    } catch (err) {
+      console.error("[Stage] addTextBox failed:", err);
+    }
+  }
   undo() { this.#api?.Undo?.(); }
   redo() { this.#api?.Redo?.(); }
   resize() { this.#api?.Resize?.(); }

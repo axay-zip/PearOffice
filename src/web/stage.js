@@ -1,6 +1,7 @@
 // PearOffice Stage (Keynote alternative) UI controller.
 import { OnlyOfficeSlideAdapter } from "/packages/engine-onlyoffice/slide-adapter.mjs";
 import { STAGE_CATEGORIES, STAGE_THEMES } from "/packages/templates/stage-themes.mjs";
+import { mountUnifiedAppMenu } from "/packages/ui-kit/app-menu.mjs";
 import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
 import { applyTheme } from "/packages/ui-tokens/index.mjs";
@@ -238,9 +239,9 @@ function openStageContextMenu(clientX, clientY) {
       { label: "Copy", shortcut: "Ctrl+C", onClick: () => engine.copy() },
       { label: "Paste", shortcut: "Ctrl+V", onClick: () => engine.paste() },
       { separator: true },
-      { label: "New Slide", onClick: () => { engine.addSlide(); setTimeout(renderSlides, 120); } },
-      { label: "Duplicate Slide", onClick: () => { engine.duplicateSlide(); setTimeout(renderSlides, 120); } },
-      { label: "Delete Slide", danger: true, onClick: () => { engine.deleteSlide(); setTimeout(renderSlides, 120); } },
+      { label: "New Slide", onClick: () => { engine.addSlide(); renderSlides(); } },
+      { label: "Duplicate Slide", onClick: () => { engine.duplicateSlide(); renderSlides(); } },
+      { label: "Delete Slide", danger: true, onClick: () => { engine.deleteSlide(); renderSlides(); } },
       { separator: true },
       { label: "Add Text Box", onClick: () => engine.addTextBox() },
       { label: "Add Slide Number", onClick: () => engine.addSlideNumber() },
@@ -268,9 +269,9 @@ $("start-open").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", ({ target }) => target.files[0] && importFile(target.files[0]));
 $("save").addEventListener("click", saveCopy);
 $("chooser-about").addEventListener("click", () => $("about-dialog").showModal());
-$("add-slide").addEventListener("click", () => { engine.addSlide(); setTimeout(renderSlides, 120); });
-$("dup-slide").addEventListener("click", () => { engine.duplicateSlide(); setTimeout(renderSlides, 120); });
-$("del-slide").addEventListener("click", () => { engine.deleteSlide(); setTimeout(renderSlides, 120); });
+$("add-slide").addEventListener("click", () => { engine.addSlide(); renderSlides(); });
+$("dup-slide").addEventListener("click", () => { engine.duplicateSlide(); renderSlides(); });
+$("del-slide").addEventListener("click", () => { engine.deleteSlide(); renderSlides(); });
 $("add-text").addEventListener("click", () => engine.addTextBox());
 $("undo").addEventListener("click", () => engine.undo());
 $("redo").addEventListener("click", () => engine.redo());
@@ -342,11 +343,40 @@ $("chooser-theme-btn").addEventListener("click", () => {
 engine.addEventListener("can-undo", ({ detail }) => { $("undo").disabled = !detail; });
 engine.addEventListener("can-redo", ({ detail }) => { $("redo").disabled = !detail; });
 engine.addEventListener("slide-change", renderSlides);
+engine.addEventListener("slides-updated", () => requestAnimationFrame(renderSlides));
 addEventListener("resize", () => engine.resize());
 
 hydrateIcons(document);
 setTheme(currentTheme);
 renderThemeChooser();
+mountUnifiedAppMenu($("menu-btn"), {
+  newDoc: () => { location.search = ""; },
+  open: () => $("file").click(),
+  save: saveCopy,
+  undo: () => engine.undo(),
+  redo: () => engine.redo(),
+  cut: () => engine.cut(),
+  copy: () => engine.copy(),
+  paste: () => engine.paste(),
+  selectAll: () => engine.selectAll(),
+  addPage: () => { engine.addSlide(); renderSlides(); },
+  addPageLabel: "New Slide",
+  insertTable: () => engine.insertTable(3, 3),
+  insertChart: () => engine.insertChart(),
+  insertText: () => engine.addTextBox(),
+  insertShape: () => engine.insertShape("rect"),
+  insertMedia: () => engine.insertImage(),
+  insertComment: () => { const t = window.prompt("Add a comment:"); if (t?.trim()) engine.insertComment(t.trim()); },
+  bold: () => engine.setBold(true),
+  italic: () => engine.setItalic(true),
+  underline: () => engine.setUnderline(true),
+  clearFormatting: () => engine.clearFormatting(),
+  zoomIn: () => engine.zoomIn(),
+  zoomOut: () => engine.zoomOut(),
+  zoomReset: () => engine.zoomReset(),
+  setTheme,
+  about: () => $("about-dialog").showModal(),
+});
 $("chooser").hidden = Boolean(deckId);
 $("navigator").hidden = !deckId;
 $("inspector").hidden = !deckId;

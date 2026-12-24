@@ -3,16 +3,177 @@
 .tables-shell {
   height: 100vh;
   display: grid;
-  grid-template: var(--toolbar-height) 36px minmax(0, 1fr) 28px / minmax(0, 1fr) auto;
+  grid-template: var(--toolbar-height) 36px 34px minmax(0, 1fr) 28px / minmax(0, 1fr) auto;
   grid-template-areas:
     "toolbar toolbar"
     "sheets inspector"
+    "formula inspector"
     "workspace inspector"
     "stats inspector";
 }
 
+/* Apple Numbers-style formula bar */
+.formula-bar {
+  grid-area: formula;
+  position: relative;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--hairline);
+}
+.formula-ref {
+  width: 78px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--text);
+  font: 600 12px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.formula-fx-btn {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--accent);
+  font: italic 700 12px/1 Georgia, serif;
+  cursor: pointer;
+}
+.formula-fx-btn:hover:enabled { background: var(--accent-soft); border-color: var(--accent); }
+.formula-fx-btn:disabled { opacity: 0.45; cursor: default; }
+.formula-input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--text);
+  font: 12px/1 var(--font-ui);
+}
+.formula-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.formula-commit-btn {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--text);
+  font: 600 11px/1 var(--font-ui);
+  cursor: pointer;
+}
+.formula-commit-btn:hover:enabled { background: var(--control-hover); }
+.formula-commit-btn.accent {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.formula-commit-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* Function Browser dialog */
+.fn-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(640px, calc(100vh - 64px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-dialog);
+  background: var(--panel-elevated);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+  overflow: hidden;
+}
+.fn-dialog[open] { display: flex; flex-direction: column; }
+.fn-dialog::backdrop { background: rgba(0, 0, 0, 0.28); }
+.fn-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--hairline);
+}
+.fn-search {
+  flex: 1;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--text);
+  font: 13px/1 var(--font-ui);
+}
+.fn-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--panel-subtle);
+}
+.fn-cat-btn {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 11px/1 var(--font-ui);
+  cursor: pointer;
+}
+.fn-cat-btn:hover { background: var(--control); color: var(--text); }
+.fn-cat-btn[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.fn-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+}
+.fn-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.fn-row:hover { background: var(--accent-soft); }
+.fn-row-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fn-name { font: 600 12px/1.2 var(--font-ui); color: var(--accent); }
+.fn-syntax { font: 11px/1.2 ui-monospace, Consolas, monospace; color: var(--text-secondary); }
+.fn-desc { font-size: 11px; color: var(--text-secondary); }
+
+.btn-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
 .sheet-tabs-bar {
   grid-area: sheets;
+  position: relative;
+  z-index: 900;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -43,6 +204,8 @@
 
 .stats-strip {
   grid-area: stats;
+  position: relative;
+  z-index: 900;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -108,3 +271,60 @@
 }
 .table-style-swatch span { flex: 1; }
 .table-style-swatch:hover { border-color: var(--accent); }
+
+/* sdkjs/cell layer stacking: overlay all 4 worksheet canvases and the inline
+ * cell editor inside #ws-canvas-outer instead of stacking them vertically. */
+#editor_sdk #ws-canvas-outer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+}
+#editor_sdk #ws-canvas,
+#editor_sdk #ws-canvas-overlay,
+#editor_sdk #ws-canvas-graphic,
+#editor_sdk #ws-canvas-graphic-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+#editor_sdk #ws-canvas { z-index: 1; }
+#editor_sdk #ws-canvas-overlay { z-index: 2; }
+#editor_sdk #ws-canvas-graphic { z-index: 3; }
+#editor_sdk #ws-canvas-graphic-overlay { z-index: 4; }
+#editor_sdk #id_target_cursor { position: absolute; }
+#editor_sdk [id^="ce-canvas-outer"] > canvas,
+#editor_sdk [id^="ce-canvas-outer"] > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+/* sdkjs/cell scrollbars: without explicit edge bounds their z-index:100
+ * canvases expand across 100% of the sheet and swallow all pointer events. */
+#editor_sdk #ws-v-scrollbar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 14px;
+  width: 14px;
+  z-index: 20;
+}
+#editor_sdk #ws-h-scrollbar {
+  position: absolute;
+  left: 0;
+  right: 14px;
+  bottom: 0;
+  height: 14px;
+  z-index: 20;
+}
+#editor_sdk #ws-scrollbar-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  z-index: 20;
+}

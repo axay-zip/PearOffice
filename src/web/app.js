@@ -3,6 +3,7 @@
 import { loadCommands, searchCommands } from "/packages/capability-map/index.mjs";
 import { OnlyOfficeWordAdapter } from "/packages/engine-onlyoffice/adapter.mjs";
 import { TEMPLATE_CATEGORIES, WRITE_TEMPLATES } from "/packages/templates/index.mjs";
+import { mountUnifiedAppMenu } from "/packages/ui-kit/app-menu.mjs";
 import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
 import { applyTheme } from "/packages/ui-tokens/index.mjs";
@@ -268,10 +269,10 @@ function runCommand(id) {
     case "view.themeLight": return setTheme("light");
     case "view.themeDark": return setTheme("dark");
     case "view.zoomIn":
-      $("zoom-readout").textContent = `${engine.setZoom(engine.zoom + 15)}%`;
+      $("zoom-readout").textContent = `${engine.zoomIn()}%`;
       return;
     case "view.zoomOut":
-      $("zoom-readout").textContent = `${engine.setZoom(engine.zoom - 15)}%`;
+      $("zoom-readout").textContent = `${engine.zoomOut()}%`;
       return;
     case "view.toggleRulers":
       engine.setRulers(!engine.rulersVisible);
@@ -464,7 +465,10 @@ $("insert-table-btn").addEventListener("click", (event) => {
   }
 });
 
-// Insert media / footnote / divider actions
+// Insert media / chart / text / shape / footnote actions
+$("insert-chart-btn")?.addEventListener("click", () => engine.insertChart(0));
+$("insert-text-btn")?.addEventListener("click", () => engine.insertTextBox());
+$("insert-shape-btn")?.addEventListener("click", () => engine.insertShape("rect"));
 $("insert-media-btn")?.addEventListener("click", () => engine.addImageDialog());
 $("insert-comment-btn").addEventListener("click", () => {
   const text = window.prompt("Add a comment:");
@@ -546,21 +550,35 @@ for (const tab of document.querySelectorAll("[data-format-tab]")) {
   });
 }
 
-// App menu popover
-$("menu-btn").addEventListener("click", (event) => {
-  event.stopPropagation();
-  const menu = $("app-menu");
-  const open = menu.hidden;
-  closePopovers();
-  menu.hidden = !open;
-  $("menu-btn").setAttribute("aria-expanded", String(open));
+// Unified top App Menu (identical across Write, Stage, and Tables)
+mountUnifiedAppMenu($("menu-btn"), {
+  newDoc: () => { location.search = ""; },
+  open: () => $("file").click(),
+  save: saveCopy,
+  undo: () => engine.undo(),
+  redo: () => engine.redo(),
+  cut: () => engine.cut(),
+  copy: () => engine.copy(),
+  paste: () => engine.paste(),
+  selectAll: () => engine.selectAll(),
+  addPage: () => engine.insertPageBreak(),
+  addPageLabel: "Add Page Break",
+  insertTable: () => engine.insertTable(3, 3),
+  insertChart: () => engine.insertChart(0),
+  insertText: () => engine.insertTextBox(),
+  insertShape: () => engine.insertShape("rect"),
+  insertMedia: () => engine.addImageDialog(),
+  insertComment: () => $("insert-comment-btn").click(),
+  bold: () => engine.setBold(!engine.selection.bold),
+  italic: () => engine.setItalic(!engine.selection.italic),
+  underline: () => engine.setUnderline(!engine.selection.underline),
+  clearFormatting: () => engine.clearFormatting(),
+  zoomIn: () => { $("zoom-readout").textContent = `${engine.zoomIn()}%`; },
+  zoomOut: () => { $("zoom-readout").textContent = `${engine.zoomOut()}%`; },
+  zoomReset: () => { $("zoom-readout").textContent = `${engine.zoomReset()}%`; },
+  setTheme,
+  about: () => $("about-dialog").showModal(),
 });
-for (const item of document.querySelectorAll("#app-menu [data-cmd]")) {
-  item.addEventListener("click", () => {
-    closePopovers();
-    runCommand(item.dataset.cmd);
-  });
-}
 document.addEventListener("click", closePopovers);
 
 // Keyboard shortcuts (Windows standards + F6 pane cycling)

@@ -2,9 +2,12 @@
 // Used by PearOffice Write, Stage, and Tables when sdkjs emits asc_onContextMenu.
 
 let activeMenu = null;
+let activeCleanup = null;
 
 export function hideContextMenu(onHide) {
   if (!activeMenu) return;
+  activeCleanup?.();
+  activeCleanup = null;
   activeMenu.remove();
   activeMenu = null;
   onHide?.();
@@ -64,17 +67,24 @@ export function showContextMenu({ x, y, items, onHide }) {
   menu.style.top = `${Math.max(8, Math.min(y, maxY))}px`;
 
   const close = () => hideContextMenu(onHide);
+  const onDown = (e) => {
+    if (!menu.contains(e.target)) close();
+  };
   const onKey = (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
       close();
     }
   };
-  setTimeout(() => {
-    document.addEventListener("mousedown", (e) => {
-      if (!menu.contains(e.target)) close();
-    }, { once: true });
-    document.addEventListener("keydown", onKey, { once: true });
-    window.addEventListener("blur", close, { once: true });
+  const timer = setTimeout(() => {
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("blur", close);
   }, 0);
+  activeCleanup = () => {
+    clearTimeout(timer);
+    document.removeEventListener("mousedown", onDown);
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("blur", close);
+  };
 }
