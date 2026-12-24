@@ -1,6 +1,7 @@
 // PearOffice Tables (Numbers alternative) UI controller.
 import { OnlyOfficeCellAdapter } from "/packages/engine-onlyoffice/cell-adapter.mjs";
 import { TABLES_CATEGORIES, TABLES_TEMPLATES } from "/packages/templates/tables-templates.mjs";
+import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
 import { applyTheme } from "/packages/ui-tokens/index.mjs";
 
@@ -69,12 +70,19 @@ function renderSheets() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "sheet-tab";
-    btn.setAttribute("aria-selected", String(i === 0));
+    btn.setAttribute("aria-selected", String(sheet.active ?? i === 0));
     btn.textContent = sheet.name;
     btn.addEventListener("click", () => {
       engine.selectSheet(sheet.index);
       for (const el of bar.querySelectorAll(".sheet-tab")) el.setAttribute("aria-selected", "false");
       btn.setAttribute("aria-selected", "true");
+    });
+    btn.addEventListener("dblclick", () => {
+      const name = window.prompt("Rename sheet:", sheet.name);
+      if (name?.trim()) {
+        engine.renameSheet(name.trim());
+        setTimeout(renderSheets, 120);
+      }
     });
     bar.append(btn);
   }
@@ -168,6 +176,7 @@ async function openCurrentWorkbook() {
     enableControls(true);
     $("inspector").hidden = false;
     renderSheets();
+    setTimeout(renderSheets, 400);
   });
 }
 
@@ -187,6 +196,71 @@ for (const btn of document.querySelectorAll("[data-t-align]")) {
   btn.addEventListener("click", () => engine.setAlign(btn.dataset.tAlign));
 }
 $("sort-now-btn")?.addEventListener("click", () => engine.sortSelection());
+$("filter-toggle-btn")?.addEventListener("click", () => engine.toggleAutoFilter());
+$("toggle-formulas-chk")?.addEventListener("change", ({ target }) => engine.setShowFormulas(target.checked));
+$("toggle-zeros-chk")?.addEventListener("change", ({ target }) => engine.setShowZeros(target.checked));
+
+for (const orgTab of document.querySelectorAll("[data-org-tab]")) {
+  orgTab.addEventListener("click", () => {
+    const target = orgTab.dataset.orgTab;
+    for (const t of document.querySelectorAll("[data-org-tab]")) {
+      t.setAttribute("aria-selected", String(t.dataset.orgTab === target));
+    }
+    for (const p of document.querySelectorAll("[data-org-pane]")) {
+      p.hidden = p.dataset.orgPane !== target;
+    }
+  });
+}
+
+// Live quick-stats strip listener
+engine.addEventListener("stats", ({ detail }) => {
+  if (!detail) return;
+  const set = (id, v) => { $(id).textContent = v !== undefined && v !== null && v !== "" ? String(v) : "—"; };
+  set("stat-sum", detail.sum ?? detail.Sum);
+  set("stat-avg", detail.average ?? detail.avg ?? detail.Average);
+  set("stat-min", detail.min ?? detail.Min);
+  set("stat-max", detail.max ?? detail.Max);
+  set("stat-count", detail.count ?? detail.Count);
+});
+
+// Right-click context menu (Apple Numbers-style)
+function openTablesContextMenu(clientX, clientY) {
+  engine.onContextMenuShow();
+  showContextMenu({
+    x: clientX,
+    y: clientY,
+    onHide: () => engine.onContextMenuHide(),
+    items: [
+      { label: "Cut", shortcut: "Ctrl+X", onClick: () => engine.cut() },
+      { label: "Copy", shortcut: "Ctrl+C", onClick: () => engine.copy() },
+      { label: "Paste", shortcut: "Ctrl+V", onClick: () => engine.paste() },
+      { separator: true },
+      { label: "Insert Cells…", onClick: () => engine.insertCells() },
+      { label: "Delete Cells…", onClick: () => engine.deleteCells() },
+      { separator: true },
+      { label: "Sort Selected Range", onClick: () => engine.sortSelection() },
+      { label: "Toggle AutoFilter", onClick: () => engine.toggleAutoFilter() },
+      { separator: true },
+      { label: "Add Sheet", onClick: () => { engine.addSheet(); setTimeout(renderSheets, 150); } },
+      { label: "Rename Sheet…", onClick: () => {
+        const name = window.prompt("Sheet name:");
+        if (name?.trim()) { engine.renameSheet(name.trim()); setTimeout(renderSheets, 120); }
+      } },
+      { label: "Delete Sheet", danger: true, onClick: () => { engine.deleteActiveSheet(); setTimeout(renderSheets, 150); } },
+    ],
+  });
+}
+let tablesLastRC = { x: 260, y: 200 };
+$("editor_sdk").addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  tablesLastRC = { x: e.clientX, y: e.clientY };
+  openTablesContextMenu(e.clientX, e.clientY);
+});
+engine.addEventListener("context-menu", ({ detail }) => {
+  const rect = $("editor_sdk").getBoundingClientRect();
+  openTablesContextMenu(detail?.x ? rect.left + detail.x : tablesLastRC.x, detail?.y ? rect.top + detail.y : tablesLastRC.y);
+});
+
 const tableCheckboxes = document.querySelectorAll('[data-tbl-pane="table"] input[type="checkbox"]');
 tableCheckboxes[4]?.addEventListener("change", ({ target }) => engine.setDisplayGridlines(target.checked));
 tableCheckboxes[0]?.addEventListener("change", ({ target }) => engine.setDisplayHeadings(target.checked));

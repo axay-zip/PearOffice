@@ -1,6 +1,7 @@
 // PearOffice Stage (Keynote alternative) UI controller.
 import { OnlyOfficeSlideAdapter } from "/packages/engine-onlyoffice/slide-adapter.mjs";
 import { STAGE_CATEGORIES, STAGE_THEMES } from "/packages/templates/stage-themes.mjs";
+import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
 import { applyTheme } from "/packages/ui-tokens/index.mjs";
 
@@ -219,9 +220,47 @@ async function openCurrentPresentation() {
     document.title = `${info.name} – PearOffice Stage`;
     enableControls(true);
     $("inspector").hidden = false;
+    // Let ONLYOFFICE's live rendered thumbnail strip serve as the single clean slide navigator.
+    $("navigator").hidden = true;
+    $("toggle-navigator").setAttribute("aria-pressed", "false");
     renderSlides();
   });
 }
+
+function openStageContextMenu(clientX, clientY) {
+  engine.onContextMenuShow();
+  showContextMenu({
+    x: clientX,
+    y: clientY,
+    onHide: () => engine.onContextMenuHide(),
+    items: [
+      { label: "Cut", shortcut: "Ctrl+X", onClick: () => engine.cut() },
+      { label: "Copy", shortcut: "Ctrl+C", onClick: () => engine.copy() },
+      { label: "Paste", shortcut: "Ctrl+V", onClick: () => engine.paste() },
+      { separator: true },
+      { label: "New Slide", onClick: () => { engine.addSlide(); setTimeout(renderSlides, 120); } },
+      { label: "Duplicate Slide", onClick: () => { engine.duplicateSlide(); setTimeout(renderSlides, 120); } },
+      { label: "Delete Slide", danger: true, onClick: () => { engine.deleteSlide(); setTimeout(renderSlides, 120); } },
+      { separator: true },
+      { label: "Add Text Box", onClick: () => engine.addTextBox() },
+      { label: "Add Slide Number", onClick: () => engine.addSlideNumber() },
+      { label: "Toggle Smart Guides", onClick: () => engine.setShowSmartGuides(true) },
+      { label: "Toggle Gridlines", onClick: () => engine.setShowGridlines(true) },
+      { separator: true },
+      { label: "Present Slideshow", onClick: startPresenterView },
+    ],
+  });
+}
+let stageLastRC = { x: 260, y: 200 };
+$("editor_sdk").addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  stageLastRC = { x: e.clientX, y: e.clientY };
+  openStageContextMenu(e.clientX, e.clientY);
+});
+engine.addEventListener("context-menu", ({ detail }) => {
+  const rect = $("editor_sdk").getBoundingClientRect();
+  openStageContextMenu(detail?.x ? rect.left + detail.x : stageLastRC.x, detail?.y ? rect.top + detail.y : stageLastRC.y);
+});
 
 // Wire controls
 $("open").addEventListener("click", () => $("file").click());

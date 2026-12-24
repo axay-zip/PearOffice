@@ -3,6 +3,7 @@
 import { loadCommands, searchCommands } from "/packages/capability-map/index.mjs";
 import { OnlyOfficeWordAdapter } from "/packages/engine-onlyoffice/adapter.mjs";
 import { TEMPLATE_CATEGORIES, WRITE_TEMPLATES } from "/packages/templates/index.mjs";
+import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
 import { applyTheme } from "/packages/ui-tokens/index.mjs";
 
@@ -71,7 +72,7 @@ function saveCopy() {
 function enableEditorControls(enabled) {
   const ids = [
     "toggle-navigator", "zoom-out", "zoom-in", "add-page", "save",
-    "insert-table-btn", "insert-comment-btn",
+    "insert-table-btn", "insert-chart-btn", "insert-text-btn", "insert-shape-btn", "insert-media-btn", "insert-comment-btn",
     "panel-format", "panel-document", "font-family", "font-size",
     "bold", "italic", "underline", "strike", "text-color",
     "line-spacing", "list-bullet", "list-number", "indent-less",
@@ -463,10 +464,74 @@ $("insert-table-btn").addEventListener("click", (event) => {
   }
 });
 
-// Insert comment prompt
+// Insert media / footnote / divider actions
+$("insert-media-btn")?.addEventListener("click", () => engine.addImageDialog());
 $("insert-comment-btn").addEventListener("click", () => {
   const text = window.prompt("Add a comment:");
   if (text?.trim()) engine.insertComment(text.trim());
+});
+
+// Floating Find bar (Ctrl+F)
+function openFindBar() {
+  $("find-bar").hidden = false;
+  $("find-input").focus();
+  $("find-input").select();
+}
+$("find-next")?.addEventListener("click", () => engine.findText($("find-input").value, true));
+$("find-prev")?.addEventListener("click", () => engine.findText($("find-input").value, false));
+$("find-close")?.addEventListener("click", () => { $("find-bar").hidden = true; });
+$("find-input")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") engine.findText($("find-input").value, !e.shiftKey);
+  if (e.key === "Escape") $("find-bar").hidden = true;
+});
+
+// Right-click context menu (Apple Pages-style)
+function openWriteContextMenu(clientX, clientY) {
+  const sel = engine.selection;
+  engine.onContextMenuShow();
+  showContextMenu({
+    x: clientX,
+    y: clientY,
+    onHide: () => engine.onContextMenuHide(),
+    items: [
+      { label: "Cut", shortcut: "Ctrl+X", onClick: () => engine.cut() },
+      { label: "Copy", shortcut: "Ctrl+C", onClick: () => engine.copy() },
+      { label: "Paste", shortcut: "Ctrl+V", onClick: () => engine.paste() },
+      { separator: true },
+      { label: sel.bold ? "Remove Bold" : "Bold", shortcut: "Ctrl+B", onClick: () => engine.setBold(!sel.bold) },
+      { label: sel.italic ? "Remove Italic" : "Italic", shortcut: "Ctrl+I", onClick: () => engine.setItalic(!sel.italic) },
+      { label: sel.underline ? "Remove Underline" : "Underline", shortcut: "Ctrl+U", onClick: () => engine.setUnderline(!sel.underline) },
+      { label: "Strikethrough", onClick: () => engine.setStrike(!sel.strike) },
+      { separator: true },
+      { label: "Align Left", shortcut: "Ctrl+L", onClick: () => engine.setAlign("left") },
+      { label: "Align Centre", shortcut: "Ctrl+E", onClick: () => engine.setAlign("center") },
+      { label: "Align Right", shortcut: "Ctrl+R", onClick: () => engine.setAlign("right") },
+      { label: "Justify", shortcut: "Ctrl+J", onClick: () => engine.setAlign("justify") },
+      { separator: true },
+      { label: "Add Comment…", onClick: () => $("insert-comment-btn").click() },
+      { label: "Insert Footnote…", onClick: () => {
+        const text = window.prompt("Footnote text:");
+        if (text?.trim()) engine.addFootnote(text.trim());
+      } },
+      { label: "Insert Horizontal Line", onClick: () => engine.addHorizontalRule() },
+      { label: "Insert Page Break", shortcut: "Ctrl+Enter", onClick: () => engine.insertPageBreak() },
+      { separator: true },
+      { label: "Clear Formatting", onClick: () => engine.clearFormatting() },
+    ],
+  });
+}
+
+let lastRightClick = { x: 240, y: 200 };
+$("editor_sdk").addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  lastRightClick = { x: event.clientX, y: event.clientY };
+  openWriteContextMenu(event.clientX, event.clientY);
+});
+engine.addEventListener("context-menu", ({ detail }) => {
+  const rect = $("editor_sdk").getBoundingClientRect();
+  const x = detail?.x ? rect.left + detail.x : lastRightClick.x;
+  const y = detail?.y ? rect.top + detail.y : lastRightClick.y;
+  openWriteContextMenu(x, y);
 });
 
 for (const tab of document.querySelectorAll("[data-format-tab]")) {
@@ -503,6 +568,9 @@ document.addEventListener("keydown", (event) => {
   if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "p") {
     event.preventDefault();
     openCommandPalette();
+  } else if (event.ctrlKey && event.key.toLowerCase() === "f" && documentId) {
+    event.preventDefault();
+    openFindBar();
   } else if (event.ctrlKey && event.key.toLowerCase() === "s" && documentId) {
     event.preventDefault();
     saveCopy();

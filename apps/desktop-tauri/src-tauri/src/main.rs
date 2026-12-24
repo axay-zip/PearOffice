@@ -30,13 +30,23 @@ fn port_ready() -> bool {
 }
 
 fn find_repo_root() -> Option<PathBuf> {
-    let mut dir = std::env::current_dir().ok()?;
-    for _ in 0..5 {
-        if dir.join("src").join("server").join("index.mjs").exists() {
-            return Some(dir);
+    let mut starts = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            starts.push(parent.to_path_buf());
         }
-        if !dir.pop() {
-            break;
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        starts.push(cwd);
+    }
+    for mut dir in starts {
+        for _ in 0..8 {
+            if dir.join("src").join("server").join("index.mjs").exists() {
+                return Some(dir);
+            }
+            if !dir.pop() {
+                break;
+            }
         }
     }
     None

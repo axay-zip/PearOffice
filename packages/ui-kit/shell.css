@@ -581,6 +581,53 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .menu-shortcut { font-size: var(--text-caption); color: var(--text-secondary); }
 .menu-sep { height: 1px; margin: 5px 8px; background: var(--hairline); }
 
+/* ---------- Right-Click Context Menu ---------- */
+.ctx-menu {
+  position: fixed;
+  z-index: 95;
+  min-width: 210px;
+  max-width: 280px;
+  padding: 5px;
+  border-radius: var(--radius-popover);
+  background: var(--panel-elevated);
+  box-shadow: var(--shadow-popover);
+  backdrop-filter: blur(20px) saturate(140%);
+  animation: ctx-in 120ms var(--ease-out);
+}
+.menu-item.danger { color: var(--danger); }
+.menu-item.danger:hover { background: var(--danger); color: #ffffff; }
+.menu-item:disabled { opacity: 0.4; cursor: default; }
+.menu-item:disabled:hover { background: transparent; color: var(--text); }
+@keyframes ctx-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- Find & Replace Bar ---------- */
+.find-bar {
+  position: fixed;
+  top: calc(var(--toolbar-height) + 8px);
+  right: calc(var(--inspector-width) + 16px);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-popover);
+  background: var(--panel-elevated);
+  box-shadow: var(--shadow-popover);
+}
+.find-bar input {
+  width: 150px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--control);
+  color: var(--text);
+  font: var(--text-label)/1 var(--font-ui);
+}
+
 /* ---------- Style Preset & Table Picker Popovers ---------- */
 .popover-panel {
   position: fixed;

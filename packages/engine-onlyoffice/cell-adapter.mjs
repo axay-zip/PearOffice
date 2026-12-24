@@ -53,6 +53,13 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
     });
     on("asc_onDocumentModified", (detail) => this.setModified(Boolean(detail)));
     on("asc_onStatusBar", (info) => emit("stats", info));
+    on("asc_onContextMenu", (data) => {
+      emit("context-menu", {
+        type: data?.get_Type?.() ?? 0,
+        x: data?.get_X?.() ?? 0,
+        y: data?.get_Y?.() ?? 0,
+      });
+    });
 
     await waitFor(() => api.isLoadFullApi && api._isLoadedModules(), "Starting the spreadsheet editor");
     window.AscCommon.g_font_loader.fontFilesPath = "/fonts/";
@@ -110,24 +117,40 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
 
   getSheets() {
     try {
-      const sheets = this.#api?.wb?.aWorksheets || [];
-      return sheets.map((ws, i) => ({ index: i, name: ws?.getName?.() || `Sheet ${i + 1}` }));
+      const api = this.#api;
+      if (api?.asc_getWorksheetsCount && api?.asc_getWorksheetName) {
+        const count = api.asc_getWorksheetsCount();
+        const active = api.asc_getActiveWorksheetIndex?.() ?? 0;
+        const list = [];
+        for (let i = 0; i < count; i += 1) {
+          list.push({ index: i, name: api.asc_getWorksheetName(i) || `Sheet ${i + 1}`, active: i === active });
+        }
+        if (list.length) return list;
+      }
+      const sheets = api?.wb?.aWorksheets || [];
+      return sheets.map((ws, i) => ({ index: i, name: ws?.getName?.() || `Sheet ${i + 1}`, active: i === 0 }));
     } catch {
-      return [{ index: 0, name: "Sheet 1" }];
+      return [{ index: 0, name: "Sheet 1", active: true }];
     }
   }
 
-  selectSheet(index) {
+  selectSheet(index) { try { this.#api?.asc_showWorksheet?.(index); } catch {} }
+  addSheet(name) { try { this.#api?.asc_addWorksheet?.(name); } catch {} }
+  renameSheet(name) { try { if (name) this.#api?.asc_renameWorksheet?.(name); } catch {} }
+  deleteActiveSheet() {
     try {
-      this.#api?.asc_showWorksheet?.(index);
+      const id = this.#api?.asc_getActiveWorksheetId?.();
+      if (id !== undefined) this.#api?.asc_deleteWorksheet?.([id]);
     } catch {}
   }
-
-  addSheet() {
-    try {
-      this.#api?.asc_addWorksheet?.();
-    } catch {}
-  }
+  copy() { try { this.#api?.asc_Copy?.(); } catch {} }
+  cut() { try { this.#api?.asc_Cut?.(); } catch {} }
+  paste() { try { this.#api?.asc_Paste?.(); } catch {} }
+  toggleAutoFilter() { try { this.#api?.asc_addAutoFilter?.(); } catch {} }
+  insertCells() { try { this.#api?.asc_insertCells?.(); } catch {} }
+  deleteCells() { try { this.#api?.asc_deleteCells?.(); } catch {} }
+  onContextMenuShow() { try { this.#api?.asc_OnShowContextMenu?.(); } catch {} }
+  onContextMenuHide() { try { this.#api?.asc_OnHideContextMenu?.(); } catch {} }
 
   setDisplayGridlines(value) { try { this.#api?.asc_setDisplayGridlines?.(Boolean(value)); } catch {} }
   setDisplayHeadings(value) { try { this.#api?.asc_setDisplayHeadings?.(Boolean(value)); } catch {} }

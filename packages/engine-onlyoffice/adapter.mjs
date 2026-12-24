@@ -56,6 +56,14 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
     on("asc_onDocumentContentReady", () => emit("ready"));
     on("asc_onError", (detail) => emit("engine-error", detail));
     on("asc_onCoAuthoringDisconnect", () => emit("stopped"));
+    on("asc_onContextMenu", (data) => {
+      emit("context-menu", {
+        type: data?.get_Type?.() ?? 0,
+        x: data?.get_X?.() ?? 0,
+        y: data?.get_Y?.() ?? 0,
+        raw: data,
+      });
+    });
 
     on("asc_onBold", (detail) => {
       this.updateSelection({ bold: Boolean(detail) });
@@ -64,12 +72,14 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
     on("asc_onItalic", (detail) => this.updateSelection({ italic: Boolean(detail) }));
     on("asc_onUnderline", (detail) => this.updateSelection({ underline: Boolean(detail) }));
     on("asc_onStrikeout", (detail) => this.updateSelection({ strike: Boolean(detail) }));
-    on("asc_onFontName", (detail) => {
-      if (detail) this.updateSelection({ fontFamily: String(detail) });
-    });
-    on("asc_onFontFamily", (detail) => {
-      if (detail) this.updateSelection({ fontFamily: String(detail) });
-    });
+    const handleFontName = (detail) => {
+      const name = typeof detail === "string"
+        ? detail
+        : detail?.get_Name?.() || detail?.Name || detail?.name || detail?.FontName || "";
+      if (name && typeof name === "string") this.updateSelection({ fontFamily: name });
+    };
+    on("asc_onFontName", handleFontName);
+    on("asc_onFontFamily", handleFontName);
     on("asc_onFontSize", (detail) => {
       const n = Number(detail);
       if (Number.isFinite(n) && n > 0) this.updateSelection({ fontSizePt: n });
@@ -192,6 +202,45 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
 
   setLanguage(lang) {
     if (lang) this.#api?.put_TextPrLang?.(lang);
+  }
+
+  setBaseline(mode) {
+    // 0 = normal, 1 = superscript, 2 = subscript
+    this.#api?.put_TextPrBaseline?.(Number(mode) || 0);
+  }
+
+  setRtl(isRtl) {
+    this.#api?.asc_setRtlTextDirection?.(Boolean(isRtl));
+  }
+
+  copy() { try { this.#api?.Copy?.(); } catch {} }
+  cut() { try { this.#api?.Cut?.(); } catch {} }
+  paste() { try { this.#api?.Paste?.(); } catch {} }
+  addHorizontalRule() { try { this.#api?.asc_addHorizontalRule?.(); } catch {} }
+  addFootnote(text = "") { try { this.#api?.asc_AddFootnote?.(text); } catch {} }
+  addEndnote(text = "") { try { this.#api?.asc_AddEndnote?.(text); } catch {} }
+  addDropCap(inText = true) { try { this.#api?.asc_addDropCap?.(Boolean(inText)); } catch {} }
+  addSpaceBefore() { try { this.#api?.asc_addSpaceBeforeParagraph?.(); } catch {} }
+  addSpaceAfter() { try { this.#api?.asc_addSpaceAfterParagraph?.(); } catch {} }
+  addImageDialog() { try { this.#api?.AddImage?.(); } catch {} }
+  onContextMenuShow() { try { this.#api?.asc_OnShowContextMenu?.(); } catch {} }
+  onContextMenuHide() { try { this.#api?.asc_OnHideContextMenu?.(); } catch {} }
+
+  findText(query, next = true) {
+    if (!query || !this.#api?.asc_findText) return;
+    try {
+      const FindProps = window.Asc?.asc_CFindTextProperties;
+      const props = FindProps ? new FindProps() : {};
+      if (props.put_Text) props.put_Text(query);
+      else props.SetText?.(query);
+      this.#api.asc_findText(props, Boolean(next));
+    } catch {}
+  }
+
+  syncSkin(isDark) {
+    try {
+      this.#api?.asc_setSkin?.(isDark ? "dark" : "light");
+    } catch {}
   }
 
   setFontSize(sizePt) {

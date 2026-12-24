@@ -194,14 +194,34 @@
             </div>
           </div>
           <div class="inspector-scroll">
-            <section class="inspector-section">
-              <p style="margin:0;font-size:12px;color:var(--text-secondary);">
-                Classic XLSX grid mode is active so your original workbook structure stays 100% preserved.
-              </p>
-            </section>
-            <section class="inspector-section">
-              <button class="btn" type="button" style="width:100%;" id="sort-now-btn">Sort Selected Range</button>
-            </section>
+            <div data-org-pane="sort">
+              <section class="inspector-section">
+                <h3 class="section-label">Sort Rows</h3>
+                <p style="margin:0 0 10px;font-size:12px;color:var(--text-secondary);">
+                  Sort the selected range while keeping formulas and XLSX structure intact.
+                </p>
+                <button class="btn" type="button" style="width:100%;" id="sort-now-btn">Sort Selected Range</button>
+              </section>
+            </div>
+            <div data-org-pane="filter" hidden>
+              <section class="inspector-section">
+                <h3 class="section-label">AutoFilter</h3>
+                <p style="margin:0 0 10px;font-size:12px;color:var(--text-secondary);">
+                  Add or toggle filter dropdowns on the header row of the selected table range.
+                </p>
+                <button class="btn" type="button" style="width:100%;" id="filter-toggle-btn">Toggle AutoFilter</button>
+              </section>
+            </div>
+            <div data-org-pane="categories" hidden>
+              <section class="inspector-section">
+                <h3 class="section-label">Display Options</h3>
+                <label class="check-row"><input id="toggle-formulas-chk" type="checkbox" /> Show Formulas</label>
+                <label class="check-row"><input id="toggle-zeros-chk" type="checkbox" checked /> Show Zeros</label>
+                <p style="margin:8px 0 0;font-size:11px;color:var(--text-secondary);">
+                  Grouping categories will arrive with native canvas workbooks.
+                </p>
+              </section>
+            </div>
           </div>
         </div>
       </aside>

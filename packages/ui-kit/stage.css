@@ -1,5 +1,18 @@
 /* Stage (Keynote alternative) styles layered on ui-tokens + ui-kit/shell.css */
 
+/* Hide ONLYOFFICE's duplicate bottom notes bar by default; PearOffice shows its own clean notes box */
+#editor_sdk #id_bottom_pannels_container {
+  display: none !important;
+}
+/* Give ONLYOFFICE's live rendered thumbnail strip a crisp calm surface matching PearOffice */
+#editor_sdk #id_panel_thumbnails {
+  background: var(--panel) !important;
+  border-right: 1px solid var(--hairline) !important;
+}
+#editor_sdk #id_panel_thumbnails_split {
+  background: var(--hairline) !important;
+}
+
 .slide-thumb {
   display: flex;
   align-items: flex-start;

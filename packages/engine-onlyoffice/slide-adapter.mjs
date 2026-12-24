@@ -57,6 +57,13 @@ export class OnlyOfficeSlideAdapter extends OfficeEngineAdapter {
       emit("slide-change", this.#activeSlide);
     });
     on("asc_onDocumentModified", (detail) => this.setModified(Boolean(detail)));
+    on("asc_onContextMenu", (data) => {
+      emit("context-menu", {
+        type: data?.get_Type?.() ?? 0,
+        x: data?.get_X?.() ?? 0,
+        y: data?.get_Y?.() ?? 0,
+      });
+    });
 
     await waitFor(() => api.isLoadFullApi && api._isLoadedModules(), "Starting the presentation editor");
     window.AscCommon.g_font_loader.fontFilesPath = "/fonts/";
@@ -190,6 +197,14 @@ export class OnlyOfficeSlideAdapter extends OfficeEngineAdapter {
 
   setShowSnapLines(show) { try { this.#api?.put_ShowSnapLines?.(Boolean(show)); } catch {} }
   setShowParaMarks(show) { try { this.#api?.put_ShowParaMarks?.(Boolean(show)); } catch {} }
+  setShowSmartGuides(show) { try { this.#api?.asc_setShowSmartGuides?.(Boolean(show)); } catch {} }
+  setShowGridlines(show) { try { this.#api?.asc_setShowGridlines?.(Boolean(show)); } catch {} }
+  addSlideNumber() { try { this.#api?.asc_addSlideNumber?.(); } catch {} }
+  copy() { try { this.#api?.Copy?.(); } catch {} }
+  cut() { try { this.#api?.asc_SelectionCut?.() ?? this.#api?.Cut?.(); } catch {} }
+  paste() { try { this.#api?.Paste?.(); } catch {} }
+  onContextMenuShow() { try { this.#api?.asc_OnShowContextMenu?.(); } catch {} }
+  onContextMenuHide() { try { this.#api?.asc_OnHideContextMenu?.(); } catch {} }
   addTextBox() { try { this.#api?.asc_AddTextBox?.(); } catch {} }
   undo() { this.#api?.Undo?.(); }
   redo() { this.#api?.Redo?.(); }
