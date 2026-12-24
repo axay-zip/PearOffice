@@ -1,0 +1,69 @@
+// Checks the local host's access rules. The converter is not needed.
+import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { request as httpRequest } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { createApp } from "../src/server/app.mjs";
+import { encodeFont } from "../src/server/fonts.mjs";
+
+let app;
+let origin;
+let dir;
+
+before(async () => {
+  dir = await mkdtemp(join(tmpdir(), "aetherwork-test-"));
+  await writeFile(join(dir, "index.html"), "<!doctype html>");
+  app = await createApp({
+    fontDirs: [], converterPath: "missing", webDir: dir, engineDir: dir, engineVendorDir: dir, licensesDir: dir,
+  });
+  origin = await app.listen(0);
+});
+
+after(async () => {
+  await app.close();
+  await rm(dir, { recursive: true, force: true });
+});
+
+test("blocks connections to other addresses from the page", async () => {
+  const response = await fetch(origin);
+  assert.equal(response.status, 200);
+  const policy = response.headers.get("content-security-policy");
+  assert.match(policy, /default-src 'none'/);
+  assert.match(policy, /connect-src 'self';/);
+});
+
+test("rejects uploads from other sites", async () => {
+  for (const headers of [{}, { Origin: "https://example.com" }]) {
+    assert.equal((await fetch(`${origin}/documents`, { method: "POST", body: "PK", headers })).status, 403);
+  }
+});
+
+test("rejects other host names", async () => {
+  const status = await new Promise((resolve, reject) => {
+    httpRequest(origin, { headers: { Host: "example.com" } }, (response) => {
+      response.resume();
+      resolve(response.statusCode);
+    }).on("error", reject).end();
+  });
+  assert.equal(status, 403);
+});
+
+test("rejects files that are not DOCX", async () => {
+  const response = await fetch(`${origin}/documents`, { method: "POST", body: "hello", headers: { Origin: origin } });
+  assert.equal(response.status, 415);
+});
+
+test("does not serve files outside its folders", async () => {
+  for (const path of ["/..%2f..%2fpackage.json", "/engine/..%2f..%2fsecret", "/..%5c..%5csecret"]) {
+    assert.equal((await fetch(origin + path)).status, 404);
+  }
+});
+
+test("masks only the first 32 bytes of a font", () => {
+  const encoded = encodeFont(Buffer.alloc(40));
+  assert.equal(encoded[0], 0xa0);
+  assert.equal(encoded[31], 0x48);
+  assert.deepEqual([...encoded.subarray(32)], Array(8).fill(0));
+});

@@ -1,0 +1,142 @@
+/* AetherWork Semantic Design Tokens
+ * Pre-2026 calm iWork-inspired palette and layout rhythm.
+ * No San Francisco fonts or SF Symbols are referenced or bundled.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* App accents (Write: blue, Stage: amber-gold, Tables: green) */
+  --app-accent-write-light: #0a66d6;
+  --app-accent-write-dark: #4c9dff;
+  --app-accent-stage-light: #b86a00;
+  --app-accent-stage-dark: #f5a623;
+  --app-accent-tables-light: #1f7a44;
+  --app-accent-tables-dark: #4cd080;
+
+  /* Active accent (overridden per app via data-app="write|stage|tables") */
+  --accent: light-dark(var(--app-accent-write-light), var(--app-accent-write-dark));
+  --accent-soft: light-dark(color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--accent) 18%, transparent));
+  --accent-hover: light-dark(#0856b8, #6bb0ff);
+  --on-accent: light-dark(#ffffff, #0e1116);
+
+  /* Surfaces — Dark mode changes chrome only, never the document page */
+  --workspace: light-dark(#e9e9ec, #1b1b1e);
+  --toolbar-bg: light-dark(rgba(247, 247, 248, 0.88), rgba(37, 37, 40, 0.88));
+  --panel: light-dark(#f6f6f7, #242427);
+  --panel-elevated: light-dark(#ffffff, #2c2c30);
+  --panel-subtle: light-dark(#ededf0, #1f1f22);
+  --page-surface: #ffffff;
+  --control: light-dark(#ffffff, #343439);
+  --control-hover: light-dark(#f0f0f3, #3f3f45);
+  --control-active: light-dark(#e4e4e9, #494950);
+  --control-disabled: light-dark(#f3f3f5, #2a2a2e);
+
+  /* Ink & borders */
+  --text: light-dark(#1d1d1f, #f2f2f4);
+  --text-secondary: light-dark(#5f6066, #a6a6ad);
+  --text-tertiary: light-dark(#86878e, #787880);
+  --hairline: light-dark(#d8d8dd, #3a3a40);
+  --hairline-strong: light-dark(#c6c6cd, #4b4b52);
+
+  /* Semantic status */
+  --danger: light-dark(#c9352b, #ff6961);
+  --warning: light-dark(#b26b00, #f5b942);
+  --success: light-dark(#1f7a44, #4cd080);
+
+  /* Layout metrics */
+  --toolbar-height: 52px;
+  --toolbar-height-compact: 44px;
+  --navigator-width: 216px;
+  --navigator-min-width: 160px;
+  --navigator-max-width: 320px;
+  --inspector-width: 280px;
+  --control-height: 28px;
+  --control-height-touch: 36px;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Corner radii */
+  --radius-sm: 4px;
+  --radius-control: 6px;
+  --radius-popover: 10px;
+  --radius-dialog: 12px;
+  --radius-pill: 999px;
+
+  /* Elevation — popovers, dialogs and the page/slide only */
+  --shadow-page: light-dark(0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 28px rgba(0, 0, 0, 0.35)),
+    light-dark(0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.28));
+  --shadow-popover: light-dark(0 4px 20px rgba(0, 0, 0, 0.12), 0 6px 24px rgba(0, 0, 0, 0.48)),
+    0 0 0 1px var(--hairline);
+  --shadow-dialog: light-dark(0 16px 48px rgba(0, 0, 0, 0.18), 0 20px 56px rgba(0, 0, 0, 0.62)),
+    0 0 0 1px var(--hairline);
+
+  /* Typography */
+  --font-ui: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+  --text-caption: 11px;
+  --text-label: 12px;
+  --text-body: 13px;
+  --text-section: 15px;
+  --text-chooser-title: 22px;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-popover: 180ms;
+  --duration-panel: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Focus ring (WCAG 2.2 AA: 2px, >= 3:1 contrast) */
+  --focus-ring: 2px solid var(--accent);
+  --focus-offset: 2px;
+}
+
+/* Explicit theme overrides */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+/* Per-app accent switching */
+:root[data-app="write"] {
+  --accent: light-dark(var(--app-accent-write-light), var(--app-accent-write-dark));
+}
+:root[data-app="stage"] {
+  --accent: light-dark(var(--app-accent-stage-light), var(--app-accent-stage-dark));
+}
+:root[data-app="tables"] {
+  --accent: light-dark(var(--app-accent-tables-light), var(--app-accent-tables-dark));
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 1ms;
+    --duration-popover: 1ms;
+    --duration-panel: 1ms;
+  }
+}
+
+/* Windows Forced-Colors / High Contrast support */
+@media (forced-colors: active) {
+  :root {
+    --hairline: CanvasText;
+    --hairline-strong: CanvasText;
+    --accent: Highlight;
+    --on-accent: HighlightText;
+    --shadow-popover: 0 0 0 1px CanvasText;
+    --shadow-dialog: 0 0 0 2px CanvasText;
+  }
+}

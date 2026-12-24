@@ -1,0 +1,41 @@
+# Private working notes
+.agent-notes/
+
+# Dependencies and build output
+node_modules/
+dist/
+out/
+release/
+*.tsbuildinfo
+
+# Engine source, fetched by script rather than committed
+vendor/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Logs, test output and temporary files
+logs/
+*.log
+coverage/
+test-output/
+tmp/
+~$*
+
+# Generated qmake build files inside converter stand-ins
+.qmake.stash
+Makefile.*.win_64
+converter/*/*_resource.rc
+
+# Editors and operating systems
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,30 @@
+diff --git a/Common/Network/network.pro b/Common/Network/network.pro
+index f61846f1..abfc192f 100644
+--- a/Common/Network/network.pro
++++ b/Common/Network/network.pro
+@@ -52,9 +52,12 @@ support_web_socket {
+ }
+ 
+ # LOCAL IPC (loopback request-response).
++!no_local_ipc {
+ INCLUDEPATH += $$PWD/../3dParty/socketio/socket.io-client-cpp/lib/asio/asio/include
+ HEADERS += $$PWD/WebSocket/include/localipc.h
+ SOURCES += $$PWD/WebSocket/src/localipc/localipc.cpp
++}
++
+ core_linux:LIBS += -lpthread   # asio/std::thread (idempotent if websocket also added it)
+ 
+ # DOWNLOAD/UPLOAD
+diff --git a/DesktopEditor/graphics/pro/raster.pri b/DesktopEditor/graphics/pro/raster.pri
+index d76bcb6e..1390397a 100644
+--- a/DesktopEditor/graphics/pro/raster.pri
++++ b/DesktopEditor/graphics/pro/raster.pri
+@@ -318,7 +318,7 @@ SOURCES += \
+ SOURCES += \
+ 	$$LIB_GRAPHICS_PRI_PATH/raster/PICT/PICFile.cpp
+ 
+-!build_xp {
++!build_xp:!no_heif {
+ 	CONFIG += support_heif
+ }
+ 

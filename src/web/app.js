@@ -1,0 +1,531 @@
+// AetherWork Write UI controller — connects ui-tokens, ui-kit, capability-map, templates,
+// and OnlyOfficeWordAdapter (engine-adapter contract).
+import { loadCommands, searchCommands } from "/packages/capability-map/index.mjs";
+import { OnlyOfficeWordAdapter } from "/packages/engine-onlyoffice/adapter.mjs";
+import { TEMPLATE_CATEGORIES, WRITE_TEMPLATES } from "/packages/templates/index.mjs";
+import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
+import { applyTheme } from "/packages/ui-tokens/index.mjs";
+
+const $ = (id) => document.getElementById(id);
+const engine = new OnlyOfficeWordAdapter();
+const documentId = new URLSearchParams(location.search).get("document");
+
+let commands = [];
+let activePanel = "format";
+let activeNavTab = "pages";
+let activeCategory = "All";
+let currentTheme = localStorage.getItem("aetherwork.theme") || "system";
+
+function setTheme(theme) {
+  currentTheme = applyTheme(theme);
+  localStorage.setItem("aetherwork.theme", currentTheme);
+  $("theme-select").value = currentTheme;
+  $("chooser-theme-btn").textContent = `Theme: ${currentTheme[0].toUpperCase()}${currentTheme.slice(1)}`;
+  window.aetherworkShell?.setTheme?.(currentTheme);
+}
+
+async function request(path, options) {
+  const response = await fetch(path, options);
+  if (response.ok) return response;
+  const { error } = await response.json().catch(() => ({}));
+  throw new Error(error || "Something went wrong");
+}
+
+async function withStatus(message, work) {
+  $("status").textContent = message;
+  try {
+    await work();
+    $("status").textContent = "";
+  } catch (error) {
+    console.error(error);
+    $("status").textContent = error.message;
+  }
+}
+
+function importFile(file) {
+  return withStatus("Opening…", async () => {
+    const response = await request(`/documents?name=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      body: file,
+    });
+    location.search = `?document=${(await response.json()).id}`;
+  });
+}
+
+function saveCopy() {
+  if (!documentId) return;
+  return withStatus("Saving…", async () => {
+    const response = await request(`/documents/${documentId}/save`, {
+      method: "POST",
+      body: engine.serialize(),
+    });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = ($("title").textContent || "Document.docx").replace(/(\.docx)?$/i, " copy.docx");
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    engine.markSaved();
+  });
+}
+
+function enableEditorControls(enabled) {
+  const ids = [
+    "toggle-navigator", "zoom-out", "zoom-in", "add-page", "save",
+    "insert-table-btn", "insert-comment-btn",
+    "panel-format", "panel-document", "font-family", "font-size",
+    "bold", "italic", "underline", "strike", "text-color",
+    "line-spacing", "list-bullet", "list-number", "indent-less",
+    "indent-more", "layout-page-break", "clear-formatting", "toggle-rulers",
+  ];
+  for (const id of ids) {
+    const el = $(id);
+    if (el) el.disabled = !enabled;
+  }
+  for (const btn of document.querySelectorAll("[data-align]")) btn.disabled = !enabled;
+}
+
+function closePopovers() {
+  $("app-menu").hidden = true;
+  $("menu-btn").setAttribute("aria-expanded", "false");
+  $("style-popover").hidden = true;
+  $("table-popover").hidden = true;
+}
+
+function renderNavigator() {
+  const body = $("nav-body");
+  body.innerHTML = "";
+  if (activeNavTab === "pages") {
+    const count = engine.getPageCount();
+    for (let i = 1; i <= count; i += 1) {
+      const thumb = document.createElement("div");
+      thumb.className = `page-thumb${i === 1 ? " active" : ""}`;
+      thumb.innerHTML = `
+        <div class="page-thumb-paper">
+          <div class="page-thumb-line heading"></div>
+          <div class="page-thumb-line"></div>
+          <div class="page-thumb-line"></div>
+          <div class="page-thumb-line short"></div>
+          <div class="page-thumb-line"></div>
+          <div class="page-thumb-line short"></div>
+        </div>
+        <span class="page-thumb-num">${i}</span>
+      `;
+      body.append(thumb);
+    }
+    return;
+  }
+  if (activeNavTab === "toc") {
+    const headings = engine.getOutline();
+    if (!headings.length) {
+      body.innerHTML = `<div class="nav-empty">Apply Title or Heading styles to build a table of contents.</div>`;
+      return;
+    }
+    for (const h of headings) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `outline-item${/2/.test(h.level) ? " level-2" : /3/.test(h.level) ? " level-3" : ""}`;
+      btn.textContent = h.text;
+      body.append(btn);
+    }
+    return;
+  }
+  body.innerHTML = `<div class="nav-empty">Comments in this document will appear here.</div>`;
+}
+
+function populateFontDropdown() {
+  fetch("/fonts/list")
+    .then((r) => (r.ok ? r.json() : []))
+    .then((families) => {
+      if (!Array.isArray(families) || !families.length) return;
+      const select = $("font-family");
+      const current = select.value;
+      select.innerHTML = "";
+      for (const family of families) select.add(new Option(family, family));
+      if ([...select.options].some((o) => o.value === current)) select.value = current;
+    })
+    .catch(() => {});
+}
+
+function buildTableGridPicker() {
+  const grid = $("table-grid-picker");
+  const label = $("table-grid-label");
+  grid.innerHTML = "";
+  const cells = [];
+  for (let r = 1; r <= 6; r += 1) {
+    for (let c = 1; c <= 6; c += 1) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "table-grid-cell";
+      cell.setAttribute("aria-label", `Insert ${r} by ${c} table`);
+      cell.addEventListener("mouseenter", () => {
+        label.textContent = `${r} × ${c} Table`;
+        for (const item of cells) {
+          item.el.classList.toggle("active", item.r <= r && item.c <= c);
+        }
+      });
+      cell.addEventListener("click", () => {
+        closePopovers();
+        engine.insertTable(r, c);
+      });
+      cells.push({ r, c, el: cell });
+      grid.append(cell);
+    }
+  }
+}
+
+function renderSelection(sel) {
+  $("bold").setAttribute("aria-pressed", String(sel.bold));
+  $("italic").setAttribute("aria-pressed", String(sel.italic));
+  $("underline").setAttribute("aria-pressed", String(sel.underline));
+  $("strike").setAttribute("aria-pressed", String(sel.strike));
+  $("undo").disabled = !sel.canUndo;
+  $("redo").disabled = !sel.canRedo;
+  $("style-preset-name").textContent = sel.paragraphStyle || "Body";
+  $("override-banner").hidden = !sel.styleOverridden;
+  if (sel.fontSizePt && document.activeElement !== $("font-size")) {
+    $("font-size").value = String(sel.fontSizePt);
+  }
+  if (sel.fontFamily) {
+    const select = $("font-family");
+    if (![...select.options].some((o) => o.value === sel.fontFamily)) {
+      const opt = new Option(sel.fontFamily, sel.fontFamily);
+      select.add(opt);
+    }
+    select.value = sel.fontFamily;
+  }
+  for (const btn of document.querySelectorAll("[data-align]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.align === sel.align));
+  }
+  if (sel.selectedText) {
+    $("a11y-mirror").textContent = sel.selectedText;
+  }
+}
+
+function setInspectorPanel(panel) {
+  const inspector = $("inspector");
+  if (!inspector.hidden && activePanel === panel) {
+    inspector.hidden = true;
+    $("panel-format").setAttribute("aria-pressed", "false");
+    $("panel-document").setAttribute("aria-pressed", "false");
+    engine.resize();
+    return;
+  }
+  activePanel = panel;
+  inspector.hidden = false;
+  $("inspector-format-panel").hidden = panel !== "format";
+  $("inspector-document-panel").hidden = panel !== "document";
+  $("panel-format").setAttribute("aria-pressed", String(panel === "format"));
+  $("panel-document").setAttribute("aria-pressed", String(panel === "document"));
+  engine.resize();
+}
+
+function openCommandPalette() {
+  const dialog = $("palette-dialog");
+  const input = $("palette-input");
+  input.value = "";
+  renderPaletteResults("");
+  dialog.showModal();
+  input.focus();
+}
+
+function renderPaletteResults(query) {
+  const list = $("palette-results");
+  const matches = searchCommands(commands, query, { app: "write" });
+  list.innerHTML = "";
+  if (!matches.length) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "padding:16px;text-align:center;color:var(--text-secondary);font-size:12px;";
+    empty.textContent = "No matching commands";
+    list.append(empty);
+    return;
+  }
+  for (const [i, cmd] of matches.entries()) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "palette-item";
+    btn.role = "option";
+    btn.setAttribute("aria-selected", String(i === 0));
+    btn.innerHTML = `<span>${cmd.label}</span><span class="palette-meta">${cmd.shortcut || ""}</span>`;
+    btn.addEventListener("click", () => {
+      $("palette-dialog").close();
+      runCommand(cmd.engineCommand);
+    });
+    list.append(btn);
+  }
+}
+
+function runCommand(id) {
+  switch (id) {
+    case "file.open": return $("file").click();
+    case "file.saveCopy": return saveCopy();
+    case "file.about": return $("about-dialog").showModal();
+    case "view.toggleNavigator": return $("toggle-navigator").click();
+    case "view.toggleInspector": return setInspectorPanel("format");
+    case "view.toggleDocumentInspector": return setInspectorPanel("document");
+    case "view.commandSearch": return openCommandPalette();
+    case "view.themeSystem": return setTheme("system");
+    case "view.themeLight": return setTheme("light");
+    case "view.themeDark": return setTheme("dark");
+    case "view.zoomIn":
+      $("zoom-readout").textContent = `${engine.setZoom(engine.zoom + 15)}%`;
+      return;
+    case "view.zoomOut":
+      $("zoom-readout").textContent = `${engine.setZoom(engine.zoom - 15)}%`;
+      return;
+    case "view.toggleRulers":
+      engine.setRulers(!engine.rulersVisible);
+      $("toggle-rulers").setAttribute("aria-pressed", String(engine.rulersVisible));
+      $("toggle-rulers").textContent = engine.rulersVisible ? "Hide Rulers" : "Show Rulers";
+      return;
+    default:
+      return engine.applyCommand(id);
+  }
+}
+
+function renderTemplateChooser() {
+  const catNav = $("chooser-categories");
+  catNav.innerHTML = "";
+  for (const cat of TEMPLATE_CATEGORIES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cat-btn";
+    btn.setAttribute("aria-selected", String(cat === activeCategory));
+    btn.textContent = cat;
+    btn.addEventListener("click", () => {
+      activeCategory = cat;
+      renderTemplateChooser();
+    });
+    catNav.append(btn);
+  }
+
+  const grid = $("template-grid");
+  grid.innerHTML = "";
+  const items = activeCategory === "All"
+    ? WRITE_TEMPLATES
+    : WRITE_TEMPLATES.filter((t) => t.category === activeCategory);
+
+  for (const tpl of items) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "template-card";
+    const band = tpl.layout === "newsletter" || tpl.layout === "report"
+      ? `<div class="tpl-band" style="background:${tpl.accent}"></div>`
+      : "";
+    const content = tpl.layout === "blank"
+      ? ""
+      : `${band}<div class="tpl-bar title" style="background:${tpl.accent}"></div><div class="tpl-bar sub"></div><div class="tpl-bar"></div><div class="tpl-bar"></div><div class="tpl-bar short"></div><div class="tpl-bar"></div><div class="tpl-bar short"></div>`;
+    card.innerHTML = `
+      <div class="template-preview">${content}</div>
+      <div class="template-name">${tpl.name}</div>
+      <div class="template-desc">${tpl.description}</div>
+    `;
+    card.addEventListener("click", () => {
+      withStatus(`Creating ${tpl.name}…`, async () => {
+        const response = await request(`/documents/from-template?id=${encodeURIComponent(tpl.id)}`, { method: "POST" });
+        const { id } = await response.json();
+        location.search = `?document=${id}`;
+      });
+    });
+    grid.append(card);
+  }
+}
+
+async function openCurrentDocument() {
+  return withStatus("Opening…", async () => {
+    const info = await (await request(`/documents/${documentId}`)).json();
+    const [content] = await Promise.all([
+      request(`/documents/${documentId}/content`),
+      engine.start("editor_sdk"),
+    ]);
+    await engine.open({ ...info, data: new Uint8Array(await content.arrayBuffer()) });
+    $("title").textContent = info.name;
+    $("doc-meta-name").textContent = info.name;
+    document.title = `${info.name} – AetherWork Write`;
+    window.aetherworkShell?.setWindowTitle?.(`${info.name} – AetherWork Write`);
+    enableEditorControls(true);
+    $("inspector").hidden = false;
+    populateFontDropdown();
+    renderNavigator();
+  });
+}
+
+// Keep text selection alive when clicking toolbar/inspector buttons.
+for (const btn of document.querySelectorAll(".format-btn, .tool-btn")) {
+  btn.addEventListener("mousedown", (event) => event.preventDefault());
+}
+
+// Wire controls
+$("open").addEventListener("click", () => $("file").click());
+$("start-open").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", ({ target }) => target.files[0] && importFile(target.files[0]));
+$("save").addEventListener("click", saveCopy);
+$("chooser-about").addEventListener("click", () => $("about-dialog").showModal());
+$("cmd-search-btn").addEventListener("click", openCommandPalette);
+$("palette-input").addEventListener("input", ({ target }) => renderPaletteResults(target.value));
+$("undo").addEventListener("click", () => runCommand("edit.undo"));
+$("redo").addEventListener("click", () => runCommand("edit.redo"));
+$("bold").addEventListener("click", () => runCommand("text.bold"));
+$("italic").addEventListener("click", () => runCommand("text.italic"));
+$("underline").addEventListener("click", () => runCommand("text.underline"));
+$("strike").addEventListener("click", () => runCommand("text.strike"));
+$("text-color").addEventListener("input", ({ target }) => engine.setTextColor(target.value));
+$("font-family").addEventListener("change", ({ target }) => engine.setFontFamily(target.value));
+$("font-size").addEventListener("change", ({ target }) => engine.setFontSize(target.value));
+$("line-spacing").addEventListener("change", ({ target }) => engine.setLineSpacing(target.value));
+$("list-bullet").addEventListener("click", () => runCommand("paragraph.listBullet"));
+$("list-number").addEventListener("click", () => runCommand("paragraph.listNumber"));
+$("indent-less").addEventListener("click", () => runCommand("paragraph.indentLess"));
+$("indent-more").addEventListener("click", () => runCommand("paragraph.indentMore"));
+$("add-page").addEventListener("click", () => runCommand("insert.pageBreak"));
+$("layout-page-break").addEventListener("click", () => runCommand("insert.pageBreak"));
+$("clear-formatting").addEventListener("click", () => runCommand("text.clearFormatting"));
+$("clear-override").addEventListener("click", () => runCommand("text.clearFormatting"));
+$("zoom-in").addEventListener("click", () => runCommand("view.zoomIn"));
+$("zoom-out").addEventListener("click", () => runCommand("view.zoomOut"));
+$("toggle-rulers").addEventListener("click", () => runCommand("view.toggleRulers"));
+$("panel-format").addEventListener("click", () => setInspectorPanel("format"));
+$("panel-document").addEventListener("click", () => setInspectorPanel("document"));
+$("theme-select").addEventListener("change", ({ target }) => setTheme(target.value));
+$("chooser-theme-btn").addEventListener("click", () => {
+  const order = ["system", "light", "dark"];
+  setTheme(order[(order.indexOf(currentTheme) + 1) % order.length]);
+});
+
+for (const btn of document.querySelectorAll("[data-align]")) {
+  btn.addEventListener("click", () => engine.setAlign(btn.dataset.align));
+}
+
+$("toggle-navigator").addEventListener("click", ({ currentTarget }) => {
+  const show = $("navigator").hidden;
+  $("navigator").hidden = !show;
+  currentTarget.setAttribute("aria-pressed", String(show));
+  if (show) renderNavigator();
+  engine.resize();
+});
+
+for (const navTab of document.querySelectorAll("[data-nav-tab]")) {
+  navTab.addEventListener("click", () => {
+    activeNavTab = navTab.dataset.navTab;
+    for (const t of document.querySelectorAll("[data-nav-tab]")) {
+      t.setAttribute("aria-selected", String(t.dataset.navTab === activeNavTab));
+    }
+    renderNavigator();
+  });
+}
+
+// Style preset popover
+$("style-preset-btn").addEventListener("click", (event) => {
+  event.stopPropagation();
+  const pop = $("style-popover");
+  const open = pop.hidden;
+  closePopovers();
+  if (open) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    pop.style.top = `${rect.bottom + 4}px`;
+    pop.style.left = `${rect.left}px`;
+    pop.hidden = false;
+  }
+});
+for (const opt of document.querySelectorAll("#style-popover [data-style]")) {
+  opt.addEventListener("click", () => {
+    closePopovers();
+    engine.setParagraphStyle(opt.dataset.style);
+    renderNavigator();
+  });
+}
+
+// Table grid picker popover
+$("insert-table-btn").addEventListener("click", (event) => {
+  event.stopPropagation();
+  const pop = $("table-popover");
+  const open = pop.hidden;
+  closePopovers();
+  if (open) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    pop.style.top = `${rect.bottom + 6}px`;
+    pop.style.left = `${Math.max(12, rect.left - 56)}px`;
+    pop.hidden = false;
+  }
+});
+
+// Insert comment prompt
+$("insert-comment-btn").addEventListener("click", () => {
+  const text = window.prompt("Add a comment:");
+  if (text?.trim()) engine.insertComment(text.trim());
+});
+
+for (const tab of document.querySelectorAll("[data-format-tab]")) {
+  tab.addEventListener("click", () => {
+    const target = tab.dataset.formatTab;
+    for (const t of document.querySelectorAll("[data-format-tab]")) {
+      t.setAttribute("aria-selected", String(t.dataset.formatTab === target));
+    }
+    for (const p of document.querySelectorAll("[data-format-pane]")) {
+      p.hidden = p.dataset.formatPane !== target;
+    }
+  });
+}
+
+// App menu popover
+$("menu-btn").addEventListener("click", (event) => {
+  event.stopPropagation();
+  const menu = $("app-menu");
+  const open = menu.hidden;
+  closePopovers();
+  menu.hidden = !open;
+  $("menu-btn").setAttribute("aria-expanded", String(open));
+});
+for (const item of document.querySelectorAll("#app-menu [data-cmd]")) {
+  item.addEventListener("click", () => {
+    closePopovers();
+    runCommand(item.dataset.cmd);
+  });
+}
+document.addEventListener("click", closePopovers);
+
+// Keyboard shortcuts (Windows standards + F6 pane cycling)
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "p") {
+    event.preventDefault();
+    openCommandPalette();
+  } else if (event.ctrlKey && event.key.toLowerCase() === "s" && documentId) {
+    event.preventDefault();
+    saveCopy();
+  } else if (event.ctrlKey && event.key.toLowerCase() === "o") {
+    event.preventDefault();
+    $("file").click();
+  } else if (event.key === "F6" && documentId) {
+    event.preventDefault();
+    const targets = [
+      document.querySelector(".toolbar button:enabled"),
+      !$("navigator").hidden ? document.querySelector("#navigator button") : null,
+      $("editor_sdk"),
+      !$("inspector").hidden ? document.querySelector("#inspector button:enabled, #inspector select:enabled") : null,
+    ].filter(Boolean);
+    const activeIdx = targets.findIndex((el) => el === document.activeElement || el.contains(document.activeElement));
+    targets[(activeIdx + 1) % targets.length]?.focus?.();
+  } else if (event.key === "Escape") {
+    closePopovers();
+  }
+});
+
+// Engine events
+engine.onSelectionChange(renderSelection);
+engine.addEventListener("stopped", () => {
+  enableEditorControls(false);
+  $("save").disabled = false;
+  $("status").textContent = "Editing has stopped after an error. Save a copy, then open it again.";
+});
+
+addEventListener("resize", () => engine.resize());
+addEventListener("beforeunload", (event) => { if (engine.isModified) event.preventDefault(); });
+
+// Boot
+hydrateIcons(document);
+setTheme(currentTheme);
+buildTableGridPicker();
+renderTemplateChooser();
+$("chooser").hidden = Boolean(documentId);
+$("inspector").hidden = !documentId;
+loadCommands().then((data) => { commands = data; }).catch(() => {});
+if (documentId) openCurrentDocument();

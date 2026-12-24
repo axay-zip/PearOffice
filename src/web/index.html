@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en" data-app="write" data-theme="system">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AetherWork Write</title>
+    <link rel="stylesheet" href="/packages/ui-tokens/tokens.css" />
+    <link rel="stylesheet" href="/packages/ui-kit/shell.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top calm toolbar -->
+      <header class="toolbar" role="toolbar" aria-label="Document">
+        <div class="toolbar-group">
+          <button id="menu-btn" class="tool-btn compact" type="button" aria-haspopup="menu" aria-expanded="false" title="Menu (Alt)">
+            <span data-icon="menu" data-icon-size="16"></span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="toggle-navigator" class="tool-btn" type="button" aria-pressed="false" aria-controls="navigator" disabled title="Navigator">
+            <span data-icon="sidebar" data-icon-size="16"></span>
+            <span class="tool-label">View</span>
+          </button>
+          <div class="zoom-control" aria-label="Zoom">
+            <button id="zoom-out" type="button" disabled title="Zoom out (Ctrl+-)"><span data-icon="minus" data-icon-size="12"></span></button>
+            <span id="zoom-readout" class="zoom-readout">100%</span>
+            <button id="zoom-in" type="button" disabled title="Zoom in (Ctrl++)"><span data-icon="plus" data-icon-size="12"></span></button>
+          </div>
+          <button id="add-page" class="tool-btn" type="button" disabled title="Insert Page Break (Ctrl+Enter)">
+            <span data-icon="addPage" data-icon-size="16"></span>
+            <span class="tool-label">Add Page</span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="undo" class="tool-btn compact" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo">
+            <span data-icon="undo" data-icon-size="16"></span>
+          </button>
+          <button id="redo" class="tool-btn compact" type="button" disabled title="Redo (Ctrl+Y)" aria-label="Redo">
+            <span data-icon="redo" data-icon-size="16"></span>
+          </button>
+        </div>
+
+        <div class="toolbar-center">
+          <button id="insert-table-btn" class="tool-btn" type="button" disabled title="Insert Table">
+            <span data-icon="table" data-icon-size="16"></span>
+            <span class="tool-label">Table</span>
+          </button>
+          <button id="insert-comment-btn" class="tool-btn" type="button" disabled title="Insert Comment">
+            <span data-icon="comment" data-icon-size="16"></span>
+            <span class="tool-label">Comment</span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="open" class="tool-btn" type="button" title="Open DOCX (Ctrl+O)">
+            <span data-icon="open" data-icon-size="16"></span>
+            <span class="tool-label">Open</span>
+          </button>
+          <button id="cmd-search-btn" class="tool-btn" type="button" title="Command Search (Ctrl+Shift+P)">
+            <span data-icon="search" data-icon-size="16"></span>
+            <span class="tool-label">Commands</span>
+          </button>
+        </div>
+
+        <p id="title" class="doc-title-block"></p>
+
+        <div class="toolbar-group">
+          <button id="save" class="tool-btn" type="button" disabled title="Save a Copy (Ctrl+S)">
+            <span data-icon="share" data-icon-size="16"></span>
+            <span class="tool-label">Save Copy</span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="panel-format" class="tool-btn" type="button" aria-pressed="true" aria-controls="inspector" disabled title="Format Inspector">
+            <span data-icon="format" data-icon-size="16"></span>
+            <span class="tool-label">Format</span>
+          </button>
+          <button id="panel-document" class="tool-btn" type="button" aria-pressed="false" aria-controls="inspector" disabled title="Document Settings">
+            <span data-icon="document" data-icon-size="16"></span>
+            <span class="tool-label">Document</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Collapsible Left Navigator -->
+      <aside id="navigator" class="navigator" aria-label="Navigator" hidden>
+        <div class="nav-header">
+          <div class="segmented" role="tablist" aria-label="Navigator view">
+            <button type="button" role="tab" aria-selected="true" data-nav-tab="pages">Pages</button>
+            <button type="button" role="tab" aria-selected="false" data-nav-tab="toc">Contents</button>
+            <button type="button" role="tab" aria-selected="false" data-nav-tab="comments">Notes</button>
+          </div>
+        </div>
+        <div id="nav-body" class="nav-body">
+          <div class="page-thumb active">
+            <div class="page-thumb-paper">
+              <div class="page-thumb-line heading"></div>
+              <div class="page-thumb-line"></div>
+              <div class="page-thumb-line"></div>
+              <div class="page-thumb-line short"></div>
+              <div class="page-thumb-line"></div>
+              <div class="page-thumb-line short"></div>
+            </div>
+            <span class="page-thumb-num">1</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Central Document Workspace -->
+      <main class="workspace">
+        <!-- The engine requires this exact element id. -->
+        <div id="editor_sdk" class="canvas"></div>
+        <div id="a11y-mirror" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+      </main>
+
+      <!-- Right Contextual Inspector -->
+      <aside id="inspector" class="inspector" aria-label="Inspector" hidden>
+        <!-- Format Panel -->
+        <div id="inspector-format-panel">
+          <div class="inspector-tabs">
+            <div class="segmented" role="tablist" aria-label="Format tabs">
+              <button type="button" role="tab" aria-selected="true" data-format-tab="style">Style</button>
+              <button type="button" role="tab" aria-selected="false" data-format-tab="layout">Layout</button>
+              <button type="button" role="tab" aria-selected="false" data-format-tab="more">More</button>
+            </div>
+          </div>
+
+          <div class="inspector-scroll">
+            <!-- STYLE TAB -->
+            <div data-format-pane="style">
+              <section class="inspector-section">
+                <button id="style-preset-btn" class="style-preset-btn" type="button" title="Paragraph style">
+                  <span id="style-preset-name">Body</span>
+                  <span data-icon="chevronDown" data-icon-size="14"></span>
+                </button>
+                <div id="override-banner" class="override-banner" hidden>
+                  <span>Modified</span>
+                  <button id="clear-override" class="btn subtle" type="button">Clear</button>
+                </div>
+              </section>
+
+              <section class="inspector-section">
+                <h3 class="section-label">Font</h3>
+                <div class="control-row">
+                  <select id="font-family" class="select-input" aria-label="Font family" disabled>
+                    <option value="Segoe UI">Segoe UI</option>
+                  </select>
+                  <input id="font-size" class="number-input" type="number" min="6" max="200" step="1" value="11" aria-label="Font size in points" disabled />
+                </div>
+                <div class="control-row">
+                  <div class="format-group" role="group" aria-label="Character style">
+                    <button id="bold" class="format-btn" type="button" aria-pressed="false" aria-label="Bold (Ctrl+B)" title="Bold (Ctrl+B)" disabled><b>B</b></button>
+                    <button id="italic" class="format-btn" type="button" aria-pressed="false" aria-label="Italic (Ctrl+I)" title="Italic (Ctrl+I)" disabled><i>I</i></button>
+                    <button id="underline" class="format-btn" type="button" aria-pressed="false" aria-label="Underline (Ctrl+U)" title="Underline (Ctrl+U)" disabled><u>U</u></button>
+                    <button id="strike" class="format-btn" type="button" aria-pressed="false" aria-label="Strikethrough" title="Strikethrough" disabled><s>S</s></button>
+                  </div>
+                  <input id="text-color" class="color-swatch-input" type="color" value="#1d1d1f" aria-label="Text colour" title="Text colour" disabled />
+                </div>
+              </section>
+
+              <section class="inspector-section">
+                <h3 class="section-label">Alignment</h3>
+                <div class="control-row">
+                  <div class="format-group" role="group" aria-label="Text alignment">
+                    <button class="format-btn" type="button" data-align="left" aria-pressed="true" aria-label="Align left" title="Align Left" disabled><span data-icon="alignLeft" data-icon-size="14"></span></button>
+                    <button class="format-btn" type="button" data-align="center" aria-pressed="false" aria-label="Align centre" title="Align Centre" disabled><span data-icon="alignCenter" data-icon-size="14"></span></button>
+                    <button class="format-btn" type="button" data-align="right" aria-pressed="false" aria-label="Align right" title="Align Right" disabled><span data-icon="alignRight" data-icon-size="14"></span></button>
+                    <button class="format-btn" type="button" data-align="justify" aria-pressed="false" aria-label="Justify" title="Justify" disabled><span data-icon="alignJustify" data-icon-size="14"></span></button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="inspector-section">
+                <h3 class="section-label">Spacing &amp; Lists</h3>
+                <div class="control-row">
+                  <span class="control-label">Line</span>
+                  <select id="line-spacing" class="select-input" aria-label="Line spacing" disabled>
+                    <option value="1">1.0 – Single</option>
+                    <option value="1.15" selected>1.15</option>
+                    <option value="1.5">1.5</option>
+                    <option value="2">2.0 – Double</option>
+                  </select>
+                </div>
+                <div class="control-row">
+                  <span class="control-label">Bullets</span>
+                  <div class="format-group" role="group" aria-label="Lists">
+                    <button id="list-bullet" class="format-btn" type="button" aria-label="Bulleted list" title="Bulleted List" disabled><span data-icon="bulletList" data-icon-size="14"></span></button>
+                    <button id="list-number" class="format-btn" type="button" aria-label="Numbered list" title="Numbered List" disabled><span data-icon="numberList" data-icon-size="14"></span></button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- LAYOUT TAB -->
+            <div data-format-pane="layout" hidden>
+              <section class="inspector-section">
+                <h3 class="section-label">Indents</h3>
+                <div class="control-row">
+                  <div class="format-group" role="group" aria-label="Paragraph indent">
+                    <button id="indent-less" class="format-btn" type="button" aria-label="Decrease indent" title="Decrease Indent" disabled><span data-icon="indentLess" data-icon-size="14"></span></button>
+                    <button id="indent-more" class="format-btn" type="button" aria-label="Increase indent" title="Increase Indent" disabled><span data-icon="indentMore" data-icon-size="14"></span></button>
+                  </div>
+                </div>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Page Flow</h3>
+                <div class="control-row">
+                  <button id="layout-page-break" class="btn" type="button" style="width:100%" disabled>Insert Page Break</button>
+                </div>
+              </section>
+            </div>
+
+            <!-- MORE TAB -->
+            <div data-format-pane="more" hidden>
+              <section class="inspector-section">
+                <h3 class="section-label">Formatting</h3>
+                <p style="margin:0 0 8px;color:var(--text-secondary);font-size:12px;">
+                  Advanced pagination, language and borders will appear here as Write expands in Phase 3.
+                </p>
+                <button id="clear-formatting" class="btn" type="button" style="width:100%" disabled>Clear Direct Formatting</button>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- Document Panel -->
+        <div id="inspector-document-panel" hidden>
+          <div class="inspector-scroll">
+            <section class="inspector-section">
+              <h3 class="section-label">Appearance</h3>
+              <div class="control-row">
+                <span class="control-label">Theme</span>
+                <select id="theme-select" class="select-input" aria-label="Interface theme">
+                  <option value="system">Match System</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </div>
+              <p style="margin:6px 0 0;font-size:11px;color:var(--text-secondary);">
+                Dark mode changes the interface only. Pages keep their true colours.
+              </p>
+            </section>
+            <section class="inspector-section">
+              <h3 class="section-label">Workspace</h3>
+              <div class="control-row">
+                <span class="control-label">Rulers</span>
+                <button id="toggle-rulers" class="btn" type="button" aria-pressed="false" disabled>Show Rulers</button>
+              </div>
+            </section>
+            <section class="inspector-section">
+              <h3 class="section-label">Document File</h3>
+              <p id="doc-meta-name" style="margin:0;font-size:12px;color:var(--text-secondary);word-break:break-word;">No document open</p>
+            </section>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Template Chooser Overlay (shown when no document is open) -->
+    <section id="chooser" class="chooser" aria-label="Template chooser">
+      <header class="chooser-header">
+        <div>
+          <h1 class="chooser-title">Choose a Template</h1>
+          <p class="chooser-subtitle">AetherWork Write &mdash; local-first documents</p>
+        </div>
+        <div class="toolbar-group">
+          <button id="chooser-theme-btn" class="btn subtle" type="button">Theme: System</button>
+          <button id="start-open" class="btn primary" type="button">Open DOCX…</button>
+        </div>
+      </header>
+      <div class="chooser-body">
+        <nav id="chooser-categories" class="chooser-sidebar" aria-label="Template categories"></nav>
+        <div class="chooser-grid-wrap">
+          <div id="template-grid" class="template-grid"></div>
+        </div>
+      </div>
+      <footer class="chooser-footer">
+        <span>Documents stay on your computer. Zero telemetry or network requests.</span>
+        <button id="chooser-about" class="btn subtle" type="button">About and Licences</button>
+      </footer>
+    </section>
+
+    <!-- Paragraph Style Preset Popover -->
+    <div id="style-popover" class="popover-panel style-list" role="menu" aria-label="Paragraph styles" hidden>
+      <button class="style-option" role="menuitem" type="button" data-style="Title">Title</button>
+      <button class="style-option" role="menuitem" type="button" data-style="Subtitle">Subtitle</button>
+      <button class="style-option" role="menuitem" type="button" data-style="Heading 1">Heading 1</button>
+      <button class="style-option" role="menuitem" type="button" data-style="Heading 2">Heading 2</button>
+      <button class="style-option" role="menuitem" type="button" data-style="Heading 3">Heading 3</button>
+      <button class="style-option" role="menuitem" type="button" data-style="Body">Body</button>
+      <button class="style-option" role="menuitem" type="button" data-style="Caption">Caption</button>
+    </div>
+
+    <!-- Interactive Table Grid Picker Popover -->
+    <div id="table-popover" class="popover-panel" aria-label="Insert table" hidden>
+      <div id="table-grid-picker" class="table-grid-picker"></div>
+      <div id="table-grid-label" class="table-grid-label">3 × 3 Table</div>
+    </div>
+
+    <!-- App Menu Popover -->
+    <div id="app-menu" class="app-menu" role="menu" hidden>
+      <button class="menu-item" role="menuitem" type="button" data-cmd="file.open"><span>Open DOCX…</span><span class="menu-shortcut">Ctrl+O</span></button>
+      <button class="menu-item" role="menuitem" type="button" data-cmd="file.saveCopy"><span>Save a Copy</span><span class="menu-shortcut">Ctrl+S</span></button>
+      <div class="menu-sep" role="separator"></div>
+      <button class="menu-item" role="menuitem" type="button" data-cmd="view.commandSearch"><span>Command Search…</span><span class="menu-shortcut">Ctrl+Shift+P</span></button>
+      <button class="menu-item" role="menuitem" type="button" data-cmd="view.toggleRulers"><span>Toggle Rulers</span></button>
+      <div class="menu-sep" role="separator"></div>
+      <button class="menu-item" role="menuitem" type="button" data-cmd="view.themeSystem"><span>Theme: Match System</span></button>
+      <button class="menu-item" role="menuitem" type="button" data-cmd="view.themeLight"><span>Theme: Light</span></button>
+      <button class="menu-item" role="menuitem" type="button" data-cmd="view.themeDark"><span>Theme: Dark</span></button>
+      <div class="menu-sep" role="separator"></div>
+      <button class="menu-item" role="menuitem" type="button" data-cmd="file.about"><span>About and Licences</span></button>
+    </div>
+
+    <!-- Command Search Dialog (Ctrl+Shift+P) -->
+    <dialog id="palette-dialog" class="palette-dialog" aria-label="Command search">
+      <div class="palette-input-row">
+        <span data-icon="search" data-icon-size="16"></span>
+        <input id="palette-input" class="palette-input" type="text" placeholder="Search commands (e.g. Bold, Rulers, Dark)…" autocomplete="off" />
+      </div>
+      <div id="palette-results" class="palette-results" role="listbox"></div>
+    </dialog>
+
+    <!-- Required ONLYOFFICE attribution dialog -->
+    <dialog id="about-dialog" class="modal-dialog" aria-labelledby="about-title">
+      <h2 id="about-title">About AetherWork Write</h2>
+      <p>
+        This app's editing engine is based on the original ONLYOFFICE software, developed by Ascensio System SIA.
+        The version in use may be a modified version.
+      </p>
+      <p>
+        ONLYOFFICE code is licensed under the GNU Affero General Public License, version 3, with additional terms.
+        It comes with no warranty.
+      </p>
+      <p><a href="/licenses/ONLYOFFICE-sdkjs-LICENSE.txt" target="_blank" rel="noopener">Read the engine licence</a></p>
+      <form method="dialog" class="modal-actions"><button class="btn primary">Close</button></form>
+    </dialog>
+
+    <p id="status" class="status-toast" role="status"></p>
+    <input id="file" type="file" accept=".docx" hidden />
+  </body>
+</html>

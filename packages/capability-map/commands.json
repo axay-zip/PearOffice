@@ -1,0 +1,337 @@
+[
+  {
+    "engineCommand": "file.new",
+    "app": "write",
+    "label": "New Document",
+    "tier": "exact",
+    "targetSurface": "menu.file",
+    "shortcut": "Ctrl+N",
+    "searchTerms": ["new", "blank", "create", "template"]
+  },
+  {
+    "engineCommand": "file.open",
+    "app": "write",
+    "label": "Open…",
+    "tier": "exact",
+    "targetSurface": "toolbar.left",
+    "shortcut": "Ctrl+O",
+    "searchTerms": ["open", "docx", "import", "load"]
+  },
+  {
+    "engineCommand": "file.saveCopy",
+    "app": "write",
+    "label": "Save a Copy",
+    "tier": "exact",
+    "targetSurface": "toolbar.right",
+    "shortcut": "Ctrl+S",
+    "searchTerms": ["save", "export", "download", "docx", "save as"]
+  },
+  {
+    "engineCommand": "file.about",
+    "app": "write",
+    "label": "About and Licences",
+    "tier": "exact",
+    "targetSurface": "menu.help",
+    "shortcut": "",
+    "searchTerms": ["about", "licence", "license", "onlyoffice", "agpl", "attribution"]
+  },
+  {
+    "engineCommand": "edit.undo",
+    "app": "write",
+    "label": "Undo",
+    "tier": "exact",
+    "targetSurface": "toolbar.left",
+    "shortcut": "Ctrl+Z",
+    "searchTerms": ["undo", "revert", "back"]
+  },
+  {
+    "engineCommand": "edit.redo",
+    "app": "write",
+    "label": "Redo",
+    "tier": "exact",
+    "targetSurface": "toolbar.left",
+    "shortcut": "Ctrl+Y",
+    "searchTerms": ["redo", "repeat", "forward"]
+  },
+  {
+    "engineCommand": "text.bold",
+    "app": "write",
+    "label": "Bold",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "Ctrl+B",
+    "searchTerms": ["bold", "strong", "weight", "font"]
+  },
+  {
+    "engineCommand": "text.italic",
+    "app": "write",
+    "label": "Italic",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "Ctrl+I",
+    "searchTerms": ["italic", "emphasis", "oblique", "slant"]
+  },
+  {
+    "engineCommand": "text.underline",
+    "app": "write",
+    "label": "Underline",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "Ctrl+U",
+    "searchTerms": ["underline", "line under"]
+  },
+  {
+    "engineCommand": "text.strike",
+    "app": "write",
+    "label": "Strikethrough",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "",
+    "searchTerms": ["strikethrough", "strike", "cross out"]
+  },
+  {
+    "engineCommand": "text.fontFamily",
+    "app": "write",
+    "label": "Font Family",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "",
+    "searchTerms": ["font", "typeface", "family"]
+  },
+  {
+    "engineCommand": "text.fontSize",
+    "app": "write",
+    "label": "Font Size",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "",
+    "searchTerms": ["size", "font size", "pt", "points"]
+  },
+  {
+    "engineCommand": "text.color",
+    "app": "write",
+    "label": "Text Colour",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "",
+    "searchTerms": ["color", "colour", "font color", "text color"]
+  },
+  {
+    "engineCommand": "text.clearFormatting",
+    "app": "write",
+    "label": "Clear Override",
+    "tier": "fallback",
+    "targetSurface": "inspector.format.style",
+    "fallbackId": "style.clearOverride",
+    "reason": "Direct formatting is cleared via the paragraph style override control",
+    "changesResult": false,
+    "searchTerms": ["clear formatting", "reset style", "remove formatting", "plain text"]
+  },
+  {
+    "engineCommand": "paragraph.alignLeft",
+    "app": "write",
+    "label": "Align Left",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "Ctrl+L",
+    "searchTerms": ["left", "align left", "justification"]
+  },
+  {
+    "engineCommand": "paragraph.alignCenter",
+    "app": "write",
+    "label": "Align Centre",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "Ctrl+E",
+    "searchTerms": ["center", "centre", "align center", "middle"]
+  },
+  {
+    "engineCommand": "paragraph.alignRight",
+    "app": "write",
+    "label": "Align Right",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "Ctrl+R",
+    "searchTerms": ["right", "align right"]
+  },
+  {
+    "engineCommand": "paragraph.alignJustify",
+    "app": "write",
+    "label": "Justify",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "Ctrl+J",
+    "searchTerms": ["justify", "full align", "block align"]
+  },
+  {
+    "engineCommand": "paragraph.lineSpacing",
+    "app": "write",
+    "label": "Line Spacing",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "",
+    "searchTerms": ["spacing", "line spacing", "double space", "leading"]
+  },
+  {
+    "engineCommand": "paragraph.listBullet",
+    "app": "write",
+    "label": "Bulleted List",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "",
+    "searchTerms": ["bullet", "bullets", "unordered list", "list"]
+  },
+  {
+    "engineCommand": "paragraph.listNumber",
+    "app": "write",
+    "label": "Numbered List",
+    "tier": "exact",
+    "targetSurface": "inspector.format.style",
+    "shortcut": "",
+    "searchTerms": ["numbered", "ordered list", "numbering", "list"]
+  },
+  {
+    "engineCommand": "paragraph.indentMore",
+    "app": "write",
+    "label": "Increase Indent",
+    "tier": "exact",
+    "targetSurface": "inspector.format.layout",
+    "shortcut": "Tab",
+    "searchTerms": ["indent", "increase indent", "tab"]
+  },
+  {
+    "engineCommand": "paragraph.indentLess",
+    "app": "write",
+    "label": "Decrease Indent",
+    "tier": "exact",
+    "targetSurface": "inspector.format.layout",
+    "shortcut": "Shift+Tab",
+    "searchTerms": ["outdent", "decrease indent", "unindent"]
+  },
+  {
+    "engineCommand": "insert.pageBreak",
+    "app": "write",
+    "label": "Page Break",
+    "tier": "exact",
+    "targetSurface": "toolbar.center",
+    "shortcut": "Ctrl+Enter",
+    "searchTerms": ["page break", "new page", "add page"]
+  },
+  {
+    "engineCommand": "insert.table",
+    "app": "write",
+    "label": "Table",
+    "tier": "exact",
+    "targetSurface": "toolbar.center",
+    "shortcut": "",
+    "searchTerms": ["table", "insert table", "grid", "rows", "columns"]
+  },
+  {
+    "engineCommand": "insert.comment",
+    "app": "write",
+    "label": "Comment",
+    "tier": "exact",
+    "targetSurface": "toolbar.center",
+    "shortcut": "",
+    "searchTerms": ["comment", "note", "review", "annotation"]
+  },
+  {
+    "engineCommand": "view.toggleNavigator",
+    "app": "write",
+    "label": "Show/Hide Navigator",
+    "tier": "exact",
+    "targetSurface": "toolbar.left",
+    "shortcut": "",
+    "searchTerms": ["navigator", "sidebar", "thumbnails", "outline", "toc"]
+  },
+  {
+    "engineCommand": "view.toggleInspector",
+    "app": "write",
+    "label": "Show/Hide Format Inspector",
+    "tier": "exact",
+    "targetSurface": "toolbar.right",
+    "shortcut": "",
+    "searchTerms": ["inspector", "format panel", "sidebar"]
+  },
+  {
+    "engineCommand": "view.toggleDocumentInspector",
+    "app": "write",
+    "label": "Document Settings",
+    "tier": "exact",
+    "targetSurface": "toolbar.right",
+    "shortcut": "",
+    "searchTerms": ["document", "margins", "paper size", "orientation", "headers", "footers", "page setup"]
+  },
+  {
+    "engineCommand": "view.toggleRulers",
+    "app": "write",
+    "label": "Show/Hide Rulers",
+    "tier": "exact",
+    "targetSurface": "menu.view",
+    "shortcut": "",
+    "searchTerms": ["ruler", "rulers", "guides", "margins"]
+  },
+  {
+    "engineCommand": "view.zoomIn",
+    "app": "write",
+    "label": "Zoom In",
+    "tier": "exact",
+    "targetSurface": "toolbar.left",
+    "shortcut": "Ctrl++",
+    "searchTerms": ["zoom", "zoom in", "larger", "magnify"]
+  },
+  {
+    "engineCommand": "view.zoomOut",
+    "app": "write",
+    "label": "Zoom Out",
+    "tier": "exact",
+    "targetSurface": "toolbar.left",
+    "shortcut": "Ctrl+-",
+    "searchTerms": ["zoom", "zoom out", "smaller"]
+  },
+  {
+    "engineCommand": "view.commandSearch",
+    "app": "write",
+    "label": "Command Search",
+    "tier": "exact",
+    "targetSurface": "menu.view",
+    "shortcut": "Ctrl+Shift+P",
+    "searchTerms": ["search", "commands", "find command", "palette"]
+  },
+  {
+    "engineCommand": "view.themeSystem",
+    "app": "write",
+    "label": "Theme: Match System",
+    "tier": "exact",
+    "targetSurface": "menu.view",
+    "shortcut": "",
+    "searchTerms": ["theme", "system", "appearance", "auto"]
+  },
+  {
+    "engineCommand": "view.themeLight",
+    "app": "write",
+    "label": "Theme: Light",
+    "tier": "exact",
+    "targetSurface": "menu.view",
+    "shortcut": "",
+    "searchTerms": ["theme", "light", "bright", "appearance"]
+  },
+  {
+    "engineCommand": "view.themeDark",
+    "app": "write",
+    "label": "Theme: Dark",
+    "tier": "exact",
+    "targetSurface": "menu.view",
+    "shortcut": "",
+    "searchTerms": ["theme", "dark", "night", "appearance"]
+  },
+  {
+    "engineCommand": "review.mailMergeInfo",
+    "app": "write",
+    "label": "Mail Merge (Other)",
+    "tier": "other",
+    "targetSurface": "menu.other",
+    "group": "References",
+    "searchTerms": ["mail merge", "form letter", "batch"]
+  }
+]

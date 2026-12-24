@@ -1,0 +1,10 @@
+{
+  "name": "@aetherwork/ui-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./tokens.css": "./tokens.css"
+  }
+}

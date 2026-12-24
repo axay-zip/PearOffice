@@ -1,0 +1,10 @@
+{
+  "name": "@aetherwork/ui-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./icons": "./icons.mjs",
+    "./shell.css": "./shell.css"
+  }
+}
