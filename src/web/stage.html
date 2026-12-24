@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en" data-app="stage" data-theme="system">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PearOffice Stage</title>
+    <link rel="stylesheet" href="/packages/ui-tokens/tokens.css" />
+    <link rel="stylesheet" href="/packages/ui-kit/shell.css" />
+    <link rel="stylesheet" href="/packages/ui-kit/stage.css" />
+    <script type="module" src="/stage.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="toolbar" role="toolbar" aria-label="Presentation">
+        <div class="toolbar-group">
+          <button id="toggle-navigator" class="tool-btn" type="button" aria-pressed="true" aria-controls="navigator" disabled title="Slide Navigator">
+            <span data-icon="sidebar" data-icon-size="16"></span>
+            <span class="tool-label">View</span>
+          </button>
+          <button id="toggle-light-table" class="tool-btn" type="button" aria-pressed="false" disabled title="Light Table">
+            <span data-icon="table" data-icon-size="16"></span>
+            <span class="tool-label">Light Table</span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="add-slide" class="tool-btn" type="button" disabled title="Add Slide">
+            <span data-icon="addPage" data-icon-size="16"></span>
+            <span class="tool-label">Add Slide</span>
+          </button>
+          <button id="undo" class="tool-btn compact" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo">
+            <span data-icon="undo" data-icon-size="16"></span>
+          </button>
+          <button id="redo" class="tool-btn compact" type="button" disabled title="Redo (Ctrl+Y)" aria-label="Redo">
+            <span data-icon="redo" data-icon-size="16"></span>
+          </button>
+        </div>
+
+        <div class="toolbar-center">
+          <button id="add-text" class="tool-btn" type="button" disabled title="Add Text Box">
+            <span data-icon="textBox" data-icon-size="16"></span>
+            <span class="tool-label">Text</span>
+          </button>
+          <button id="open" class="tool-btn" type="button" title="Open PPTX">
+            <span data-icon="open" data-icon-size="16"></span>
+            <span class="tool-label">Open</span>
+          </button>
+          <button id="play-btn" class="tool-btn" type="button" disabled title="Presenter View">
+            <span data-icon="play" data-icon-size="14"></span>
+            <span class="tool-label">Present</span>
+          </button>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="save" class="tool-btn" type="button" disabled title="Save a Copy (PPTX)">
+            <span data-icon="share" data-icon-size="16"></span>
+            <span class="tool-label">Save Copy</span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="panel-format" class="tool-btn" type="button" aria-pressed="true" disabled>
+            <span data-icon="format" data-icon-size="16"></span>
+            <span class="tool-label">Format</span>
+          </button>
+          <button id="panel-animate" class="tool-btn" type="button" aria-pressed="false" disabled>
+            <span data-icon="shape" data-icon-size="16"></span>
+            <span class="tool-label">Animate</span>
+          </button>
+          <button id="panel-document" class="tool-btn" type="button" aria-pressed="false" disabled>
+            <span data-icon="document" data-icon-size="16"></span>
+            <span class="tool-label">Document</span>
+          </button>
+        </div>
+      </header>
+
+      <aside id="navigator" class="navigator" aria-label="Slides">
+        <div class="nav-header">
+          <span class="section-label" style="margin:0;">Slides</span>
+          <span id="slide-count-label" style="font-size:11px;color:var(--text-secondary);">2</span>
+        </div>
+        <div id="slide-list" class="nav-body"></div>
+      </aside>
+
+      <main class="workspace">
+        <div id="editor_sdk" class="canvas"></div>
+        <div id="light-table" class="light-table" hidden></div>
+      </main>
+
+      <aside id="inspector" class="inspector" aria-label="Inspector" hidden>
+        <!-- Format panel -->
+        <div id="stage-panel-format" class="inspector-scroll">
+          <section class="inspector-section">
+            <h3 class="section-label">Slide Layout</h3>
+            <select id="slide-layout" class="select-input" style="width:100%;" aria-label="Slide layout">
+              <option value="title">Title &amp; Subtitle</option>
+              <option value="title-body">Title &amp; Body</option>
+              <option value="section">Section Divider</option>
+              <option value="two-col">Two Columns</option>
+              <option value="media">Title &amp; Media</option>
+              <option value="blank">Blank</option>
+            </select>
+          </section>
+          <section class="inspector-section">
+            <h3 class="section-label">Appearance</h3>
+            <label class="check-row"><input type="checkbox" checked /> Title</label>
+            <label class="check-row"><input type="checkbox" checked /> Body</label>
+            <label class="check-row"><input type="checkbox" /> Slide Number</label>
+          </section>
+          <section class="inspector-section">
+            <h3 class="section-label">Background</h3>
+            <div class="bg-swatch-row">
+              <button class="bg-swatch" type="button" style="background:#ffffff;" aria-label="White background"></button>
+              <button class="bg-swatch" type="button" style="background:#141416;" aria-label="Black background"></button>
+              <button class="bg-swatch" type="button" style="background:#2b303a;" aria-label="Slate background"></button>
+              <button class="bg-swatch" type="button" style="background:#faf6f0;" aria-label="Cream background"></button>
+              <button class="bg-swatch" type="button" style="background:#0f2a5f;" aria-label="Cobalt background"></button>
+              <input type="color" class="color-swatch-input" value="#2b303a" aria-label="Custom background colour" />
+            </div>
+          </section>
+          <section class="inspector-section">
+            <h3 class="section-label">Slide Actions</h3>
+            <div style="display:flex;gap:6px;">
+              <button id="dup-slide" class="btn" type="button" style="flex:1;">Duplicate</button>
+              <button id="del-slide" class="btn" type="button" style="flex:1;">Delete</button>
+            </div>
+          </section>
+          <section class="inspector-section">
+            <h3 class="section-label">Presenter Notes</h3>
+            <textarea id="slide-notes" rows="5" style="width:100%;border:1px solid var(--hairline);border-radius:6px;padding:8px;background:var(--control);color:var(--text);font:inherit;resize:vertical;" placeholder="Notes for the current slide…"></textarea>
+          </section>
+        </div>
+
+        <!-- Animate panel -->
+        <div id="stage-panel-animate" class="inspector-scroll" hidden>
+          <section class="inspector-section">
+            <h3 class="section-label">Transition</h3>
+            <div class="transition-grid">
+              <button class="transition-btn" type="button" data-transition="none" aria-pressed="true">None</button>
+              <button class="transition-btn" type="button" data-transition="dissolve" aria-pressed="false">Dissolve</button>
+              <button class="transition-btn" type="button" data-transition="push" aria-pressed="false">Push</button>
+              <button class="transition-btn" type="button" data-transition="fade" aria-pressed="false">Fade</button>
+              <button class="transition-btn" type="button" data-transition="slide" aria-pressed="false">Slide</button>
+              <button class="transition-btn" type="button" data-transition="morph" aria-pressed="false">Morph</button>
+            </div>
+          </section>
+          <section class="inspector-section">
+            <h3 class="section-label">Timing</h3>
+            <div class="control-row">
+              <span class="control-label">Duration</span>
+              <input id="transition-duration" type="range" min="0.2" max="3" step="0.1" value="1" style="flex:1;" />
+              <span id="transition-duration-label" style="width:36px;text-align:right;font-size:12px;">1.0s</span>
+            </div>
+            <div class="control-row">
+              <span class="control-label">Start</span>
+              <select class="select-input" aria-label="Start transition">
+                <option value="click">On Click</option>
+                <option value="auto">Automatically</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <span class="control-label">Delay (s)</span>
+              <input class="number-input" type="number" min="0" max="60" step="0.5" value="0" />
+            </div>
+          </section>
+          <section class="inspector-section">
+            <h3 class="section-label">Object Builds</h3>
+            <div class="format-group">
+              <button class="format-btn" type="button" aria-pressed="true">Build In</button>
+              <button class="format-btn" type="button">Action</button>
+              <button class="format-btn" type="button">Build Out</button>
+            </div>
+            <button class="btn" type="button" style="width:100%;margin-top:10px;">Build Order…</button>
+          </section>
+        </div>
+
+        <!-- Document panel -->
+        <div id="stage-panel-document" class="inspector-scroll" hidden>
+          <section class="inspector-section">
+            <h3 class="section-label">Appearance</h3>
+            <div class="control-row">
+              <span class="control-label">Theme</span>
+              <select id="theme-select" class="select-input" aria-label="Interface theme">
+                <option value="system">Match System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </div>
+          </section>
+          <section class="inspector-section">
+            <h3 class="section-label">Slide Size</h3>
+            <select id="slide-size" class="select-input" style="width:100%;" aria-label="Slide size">
+              <option value="16:9">Widescreen (16:9)</option>
+              <option value="4:3">Standard (4:3)</option>
+            </select>
+          </section>
+          <section class="inspector-section">
+            <h3 class="section-label">Slideshow Settings</h3>
+            <label class="check-row"><input type="checkbox" /> Automatically play upon open</label>
+            <label class="check-row"><input type="checkbox" /> Loop slideshow</label>
+            <label class="check-row"><input type="checkbox" /> Restart show if idle</label>
+          </section>
+          <section class="inspector-section">
+            <h3 class="section-label">Presentation File</h3>
+            <p id="doc-meta-name" style="margin:0;font-size:12px;color:var(--text-secondary);">No deck open</p>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Stage Theme Chooser -->
+    <section id="chooser" class="chooser" aria-label="Theme chooser">
+      <header class="chooser-header">
+        <div>
+          <h1 class="chooser-title">Choose a Theme</h1>
+          <p class="chooser-subtitle">PearOffice Stage &mdash; local-first presentations</p>
+        </div>
+        <div class="toolbar-group">
+          <button id="chooser-theme-btn" class="btn subtle" type="button">Theme: System</button>
+          <button id="start-open" class="btn primary" type="button">Open PPTX…</button>
+        </div>
+      </header>
+      <div class="chooser-body">
+        <nav id="chooser-categories" class="chooser-sidebar" aria-label="Theme categories"></nav>
+        <div class="chooser-grid-wrap">
+          <div id="theme-grid" class="template-grid"></div>
+        </div>
+      </div>
+      <footer class="chooser-footer">
+        <span>Presentations stay on your computer. Zero telemetry or network requests.</span>
+        <button id="chooser-about" class="btn subtle" type="button">About and Licences</button>
+      </footer>
+    </section>
+
+    <!-- Presenter View -->
+    <div id="presenter-overlay" class="presenter-overlay" hidden>
+      <div class="presenter-topbar">
+        <span id="presenter-timer" class="presenter-clock">00:00</span>
+        <span id="presenter-slide-pos" style="font-size:13px;opacity:0.8;">Slide 1 of 2</span>
+        <div style="display:flex;gap:8px;">
+          <button id="presenter-prev" class="btn" type="button">Prev</button>
+          <button id="presenter-next" class="btn" type="button">Next</button>
+          <button id="presenter-close" class="btn primary" type="button">End Show</button>
+        </div>
+      </div>
+      <div class="presenter-stage">
+        <div class="presenter-slide-box">
+          <strong id="presenter-current-label" style="font-size:24px;">Slide 1</strong>
+          <span style="font-size:13px;color:#5f6066;">Current Slide</span>
+        </div>
+      </div>
+      <div class="presenter-stage">
+        <div class="presenter-slide-box" style="opacity:0.85;">
+          <strong id="presenter-next-label" style="font-size:18px;">Slide 2</strong>
+          <span style="font-size:12px;color:#5f6066;">Next Slide</span>
+        </div>
+      </div>
+      <div class="presenter-notes">
+        <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.04em;opacity:0.6;">Presenter Notes</span>
+        <textarea id="presenter-notes-text" placeholder="Speaker notes for this slide…"></textarea>
+      </div>
+    </div>
+
+    <dialog id="about-dialog" class="modal-dialog" aria-labelledby="about-title">
+      <h2 id="about-title">About PearOffice Stage</h2>
+      <p>
+        This app's editing engine is based on the original ONLYOFFICE software, developed by Ascensio System SIA.
+        The version in use may be a modified version.
+      </p>
+      <p>
+        ONLYOFFICE code is licensed under the GNU Affero General Public License, version 3, with additional terms.
+        It comes with no warranty.
+      </p>
+      <p><a href="/licenses/ONLYOFFICE-sdkjs-LICENSE.txt" target="_blank" rel="noopener">Read the engine licence</a></p>
+      <form method="dialog" class="modal-actions"><button class="btn primary">Close</button></form>
+    </dialog>
+
+    <p id="status" class="status-toast" role="status"></p>
+    <input id="file" type="file" accept=".pptx" hidden />
+  </body>
+</html>

@@ -1,4 +1,4 @@
-// AetherWork Write UI controller — connects ui-tokens, ui-kit, capability-map, templates,
+// PearOffice Write UI controller — connects ui-tokens, ui-kit, capability-map, templates,
 // and OnlyOfficeWordAdapter (engine-adapter contract).
 import { loadCommands, searchCommands } from "/packages/capability-map/index.mjs";
 import { OnlyOfficeWordAdapter } from "/packages/engine-onlyoffice/adapter.mjs";
@@ -14,14 +14,14 @@ let commands = [];
 let activePanel = "format";
 let activeNavTab = "pages";
 let activeCategory = "All";
-let currentTheme = localStorage.getItem("aetherwork.theme") || "system";
+let currentTheme = localStorage.getItem("pearoffice.theme") || "system";
 
 function setTheme(theme) {
   currentTheme = applyTheme(theme);
-  localStorage.setItem("aetherwork.theme", currentTheme);
+  localStorage.setItem("pearoffice.theme", currentTheme);
   $("theme-select").value = currentTheme;
   $("chooser-theme-btn").textContent = `Theme: ${currentTheme[0].toUpperCase()}${currentTheme.slice(1)}`;
-  window.aetherworkShell?.setTheme?.(currentTheme);
+  window.pearofficeShell?.setTheme?.(currentTheme);
 }
 
 async function request(path, options) {
@@ -340,8 +340,8 @@ async function openCurrentDocument() {
     await engine.open({ ...info, data: new Uint8Array(await content.arrayBuffer()) });
     $("title").textContent = info.name;
     $("doc-meta-name").textContent = info.name;
-    document.title = `${info.name} – AetherWork Write`;
-    window.aetherworkShell?.setWindowTitle?.(`${info.name} – AetherWork Write`);
+    document.title = `${info.name} – PearOffice Write`;
+    window.pearofficeShell?.setWindowTitle?.(`${info.name} – PearOffice Write`);
     enableEditorControls(true);
     $("inspector").hidden = false;
     populateFontDropdown();
@@ -369,6 +369,21 @@ $("italic").addEventListener("click", () => runCommand("text.italic"));
 $("underline").addEventListener("click", () => runCommand("text.underline"));
 $("strike").addEventListener("click", () => runCommand("text.strike"));
 $("text-color").addEventListener("input", ({ target }) => engine.setTextColor(target.value));
+$("capitalization")?.addEventListener("change", ({ target }) => {
+  if (target.value === "upper") engine.setCaps(true);
+  else if (target.value === "none") { engine.setCaps(false); engine.setSmallCaps(false); }
+});
+for (const btn of document.querySelectorAll("[data-orient]")) {
+  btn.addEventListener("click", () => {
+    for (const b of document.querySelectorAll("[data-orient]")) {
+      b.setAttribute("aria-pressed", String(b === btn));
+    }
+  });
+}
+$("open-stats-refresh")?.addEventListener("click", renderNavigator);
+document.querySelector('#inspector-format-panel select[aria-label="Document language"]')?.addEventListener("change", ({ target }) => {
+  engine.setLanguage(target.value);
+});
 $("font-family").addEventListener("change", ({ target }) => engine.setFontFamily(target.value));
 $("font-size").addEventListener("change", ({ target }) => engine.setFontSize(target.value));
 $("line-spacing").addEventListener("change", ({ target }) => engine.setLineSpacing(target.value));

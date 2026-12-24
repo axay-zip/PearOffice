@@ -1,4 +1,4 @@
-# AetherWork
+# PearOffice
 
 A local-first document editor with a calm, inspector-based interface. It uses ONLYOFFICE's open source engine for DOCX editing, with its own interface on top.
 
@@ -115,11 +115,11 @@ The public engine source doesn't include a DOCX reader or writer. The local host
 
 ## Licence
 
-AetherWork's own code is available under the [MIT licence](LICENSE). The exception is `converter/core.patch`, which changes ONLYOFFICE's source and is under the same AGPL terms as that source.
+PearOffice's own code is available under the [MIT licence](LICENSE). The exception is `converter/core.patch`, which changes ONLYOFFICE's source and is under the same AGPL terms as that source.
 
-The ONLYOFFICE engine and converter are licensed under the GNU AGPL version 3 with additional terms. If you distribute AetherWork together with them, or let people use a modified version over a network, the AGPL applies to the combined work. That includes offering its complete source code and keeping the ONLYOFFICE attribution visible in the app. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+The ONLYOFFICE engine and converter are licensed under the GNU AGPL version 3 with additional terms. If you distribute PearOffice together with them, or let people use a modified version over a network, the AGPL applies to the combined work. That includes offering its complete source code and keeping the ONLYOFFICE attribution visible in the app. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-AetherWork isn't affiliated with or endorsed by Ascensio System SIA. ONLYOFFICE is its trademark.
+PearOffice isn't affiliated with or endorsed by Ascensio System SIA. ONLYOFFICE is its trademark.
 
 ## Acknowledgements
 

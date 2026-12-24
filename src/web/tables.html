@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-app="tables" data-theme="system">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PearOffice Tables</title>
+    <link rel="stylesheet" href="/packages/ui-tokens/tokens.css" />
+    <link rel="stylesheet" href="/packages/ui-kit/shell.css" />
+    <link rel="stylesheet" href="/packages/ui-kit/tables.css" />
+    <script type="module" src="/tables.js"></script>
+  </head>
+  <body>
+    <div class="tables-shell">
+      <header class="toolbar" role="toolbar" aria-label="Spreadsheet">
+        <div class="toolbar-group">
+          <button id="add-sheet" class="tool-btn compact" type="button" disabled title="Add Sheet">
+            <span data-icon="plus" data-icon-size="14"></span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="undo" class="tool-btn compact" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo">
+            <span data-icon="undo" data-icon-size="16"></span>
+          </button>
+          <button id="redo" class="tool-btn compact" type="button" disabled title="Redo (Ctrl+Y)" aria-label="Redo">
+            <span data-icon="redo" data-icon-size="16"></span>
+          </button>
+        </div>
+
+        <div class="toolbar-center">
+          <button id="btn-table" class="tool-btn" type="button" disabled title="Table">
+            <span data-icon="table" data-icon-size="16"></span>
+            <span class="tool-label">Table</span>
+          </button>
+          <button id="btn-chart" class="tool-btn" type="button" disabled title="Chart">
+            <span data-icon="chart" data-icon-size="16"></span>
+            <span class="tool-label">Chart</span>
+          </button>
+          <button id="btn-text" class="tool-btn" type="button" disabled title="Text">
+            <span data-icon="textBox" data-icon-size="16"></span>
+            <span class="tool-label">Text</span>
+          </button>
+          <button id="btn-shape" class="tool-btn" type="button" disabled title="Shape">
+            <span data-icon="shape" data-icon-size="16"></span>
+            <span class="tool-label">Shape</span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="open" class="tool-btn" type="button" title="Open XLSX">
+            <span data-icon="open" data-icon-size="16"></span>
+            <span class="tool-label">Open</span>
+          </button>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="save" class="tool-btn" type="button" disabled title="Save a Copy (XLSX)">
+            <span data-icon="share" data-icon-size="16"></span>
+            <span class="tool-label">Save Copy</span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="panel-format" class="tool-btn" type="button" aria-pressed="true" disabled>
+            <span data-icon="format" data-icon-size="16"></span>
+            <span class="tool-label">Format</span>
+          </button>
+          <button id="panel-organize" class="tool-btn" type="button" aria-pressed="false" disabled>
+            <span data-icon="bulletList" data-icon-size="16"></span>
+            <span class="tool-label">Organize</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Sheet tabs across top of canvas (Numbers layout) -->
+      <nav id="sheet-tabs-bar" class="sheet-tabs-bar" aria-label="Sheets"></nav>
+
+      <main class="workspace">
+        <div id="editor_sdk" class="canvas"></div>
+      </main>
+
+      <!-- Bottom quick-stats strip -->
+      <footer class="stats-strip" aria-label="Selection summary">
+        <span>Sum<strong id="stat-sum">—</strong></span>
+        <span>Average<strong id="stat-avg">—</strong></span>
+        <span>Min<strong id="stat-min">—</strong></span>
+        <span>Max<strong id="stat-max">—</strong></span>
+        <span>Count<strong id="stat-count">—</strong></span>
+      </footer>
+
+      <!-- Right Contextual Inspector -->
+      <aside id="inspector" class="inspector" aria-label="Inspector" hidden>
+        <!-- Format panel -->
+        <div id="tables-panel-format">
+          <div class="inspector-tabs">
+            <div class="segmented" role="tablist" aria-label="Format tabs">
+              <button type="button" role="tab" aria-selected="true" data-tbl-tab="table">Table</button>
+              <button type="button" role="tab" aria-selected="false" data-tbl-tab="cell">Cell</button>
+              <button type="button" role="tab" aria-selected="false" data-tbl-tab="text">Text</button>
+              <button type="button" role="tab" aria-selected="false" data-tbl-tab="arrange">Arrange</button>
+            </div>
+          </div>
+
+          <div class="inspector-scroll">
+            <div data-tbl-pane="table">
+              <section class="inspector-section">
+                <h3 class="section-label">Table Styles</h3>
+                <div class="table-style-swatches">
+                  <button class="table-style-swatch" type="button" aria-label="Classic Gray"><span style="background:#54585e;"></span><span style="background:#f2f3f5;"></span><span style="background:#ffffff;"></span></button>
+                  <button class="table-style-swatch" type="button" aria-label="Forest Green"><span style="background:#1f7a44;"></span><span style="background:#e9f4ee;"></span><span style="background:#ffffff;"></span></button>
+                  <button class="table-style-swatch" type="button" aria-label="Ocean Blue"><span style="background:#0a66d6;"></span><span style="background:#eaf2fd;"></span><span style="background:#ffffff;"></span></button>
+                </div>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Headers &amp; Footer</h3>
+                <label class="control-row" style="font-size:12px;"><input type="checkbox" checked /> Header row</label>
+                <label class="control-row" style="font-size:12px;"><input type="checkbox" checked /> Header column</label>
+                <label class="control-row" style="font-size:12px;"><input type="checkbox" /> Footer row</label>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Grid Options</h3>
+                <label class="control-row" style="font-size:12px;"><input type="checkbox" checked /> Alternating row colour</label>
+                <label class="control-row" style="font-size:12px;"><input type="checkbox" checked /> Show grid lines</label>
+              </section>
+            </div>
+
+            <div data-tbl-pane="cell" hidden>
+              <section class="inspector-section">
+                <h3 class="section-label">Data Format</h3>
+                <select id="cell-data-format" class="select-input" style="width:100%;">
+                  <option value="auto">Automatic</option>
+                  <option value="number">Number</option>
+                  <option value="currency">Currency</option>
+                  <option value="percent">Percentage</option>
+                  <option value="date">Date &amp; Time</option>
+                  <option value="text">Text</option>
+                  <option value="checkbox">Checkbox</option>
+                  <option value="rating">Star Rating</option>
+                </select>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Decimals</h3>
+                <div class="control-row">
+                  <span class="control-label">Places</span>
+                  <input class="number-input" type="number" min="0" max="10" value="2" />
+                </div>
+              </section>
+            </div>
+
+            <div data-tbl-pane="text" hidden>
+              <section class="inspector-section">
+                <h3 class="section-label">Font</h3>
+                <div class="control-row">
+                  <div class="format-group">
+                    <button id="t-bold" class="format-btn" type="button" aria-label="Bold"><b>B</b></button>
+                    <button id="t-italic" class="format-btn" type="button" aria-label="Italic"><i>I</i></button>
+                    <button id="t-underline" class="format-btn" type="button" aria-label="Underline"><u>U</u></button>
+                  </div>
+                </div>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Alignment</h3>
+                <div class="control-row">
+                  <div class="format-group">
+                    <button class="format-btn" type="button" data-t-align="left" aria-label="Align left"><span data-icon="alignLeft" data-icon-size="14"></span></button>
+                    <button class="format-btn" type="button" data-t-align="center" aria-label="Align centre"><span data-icon="alignCenter" data-icon-size="14"></span></button>
+                    <button class="format-btn" type="button" data-t-align="right" aria-label="Align right"><span data-icon="alignRight" data-icon-size="14"></span></button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div data-tbl-pane="arrange" hidden>
+              <section class="inspector-section">
+                <h3 class="section-label">Appearance</h3>
+                <div class="control-row">
+                  <span class="control-label">Theme</span>
+                  <select id="theme-select" class="select-input" aria-label="Interface theme">
+                    <option value="system">Match System</option>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </div>
+              </section>
+              <section class="inspector-section">
+                <h3 class="section-label">Workbook File</h3>
+                <p id="doc-meta-name" style="margin:0;font-size:12px;color:var(--text-secondary);">No workbook open</p>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- Organize panel -->
+        <div id="tables-panel-organize" hidden>
+          <div class="inspector-tabs">
+            <div class="segmented" role="tablist" aria-label="Organize tabs">
+              <button type="button" role="tab" aria-selected="true" data-org-tab="sort">Sort</button>
+              <button type="button" role="tab" aria-selected="false" data-org-tab="filter">Filter</button>
+              <button type="button" role="tab" aria-selected="false" data-org-tab="categories">Categories</button>
+            </div>
+          </div>
+          <div class="inspector-scroll">
+            <section class="inspector-section">
+              <p style="margin:0;font-size:12px;color:var(--text-secondary);">
+                Classic XLSX grid mode is active so your original workbook structure stays 100% preserved.
+              </p>
+            </section>
+            <section class="inspector-section">
+              <button class="btn" type="button" style="width:100%;" id="sort-now-btn">Sort Selected Range</button>
+            </section>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Template Chooser -->
+    <section id="chooser" class="chooser" aria-label="Template chooser">
+      <header class="chooser-header">
+        <div>
+          <h1 class="chooser-title">Choose a Template</h1>
+          <p class="chooser-subtitle">PearOffice Tables &mdash; local-first spreadsheets</p>
+        </div>
+        <div class="toolbar-group">
+          <button id="chooser-theme-btn" class="btn subtle" type="button">Theme: System</button>
+          <button id="start-open" class="btn primary" type="button">Open XLSX…</button>
+        </div>
+      </header>
+      <div class="chooser-body">
+        <nav id="chooser-categories" class="chooser-sidebar" aria-label="Template categories"></nav>
+        <div class="chooser-grid-wrap">
+          <div id="template-grid" class="template-grid"></div>
+        </div>
+      </div>
+      <footer class="chooser-footer">
+        <span>Spreadsheets stay on your computer. Zero telemetry or network requests.</span>
+        <button id="chooser-about" class="btn subtle" type="button">About and Licences</button>
+      </footer>
+    </section>
+
+    <dialog id="about-dialog" class="modal-dialog" aria-labelledby="about-title">
+      <h2 id="about-title">About PearOffice Tables</h2>
+      <p>
+        This app's editing engine is based on the original ONLYOFFICE software, developed by Ascensio System SIA.
+        The version in use may be a modified version.
+      </p>
+      <p>
+        ONLYOFFICE code is licensed under the GNU Affero General Public License, version 3, with additional terms.
+        It comes with no warranty.
+      </p>
+      <p><a href="/licenses/ONLYOFFICE-sdkjs-LICENSE.txt" target="_blank" rel="noopener">Read the engine licence</a></p>
+      <form method="dialog" class="modal-actions"><button class="btn primary">Close</button></form>
+    </dialog>
+
+    <p id="status" class="status-toast" role="status"></p>
+    <input id="file" type="file" accept=".xlsx" hidden />
+  </body>
+</html>

@@ -1,0 +1,18 @@
+[package]
+name = "pearoffice-tauri"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "PearOffice native Tauri v2 shell (WebView2 on Windows, no Electron) wrapping the offline ONLYOFFICE engine"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

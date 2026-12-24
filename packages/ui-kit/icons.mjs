@@ -1,4 +1,4 @@
-// Original monoline SVG icon set for AetherWork (1.5px stroke, rounded caps/joins).
+// Original monoline SVG icon set for PearOffice (1.5px stroke, rounded caps/joins).
 // Authored specifically for this project; no Apple SF Symbols or ONLYOFFICE icons.
 
 const PATHS = {
@@ -30,6 +30,7 @@ const PATHS = {
   chevronDown: '<path d="M6 8l4 4 4-4"/>',
   minus: '<line x1="4.5" y1="10" x2="15.5" y2="10"/>',
   plus: '<line x1="10" y1="4.5" x2="10" y2="15.5"/><line x1="4.5" y1="10" x2="15.5" y2="10"/>',
+  play: '<polygon points="6.5 4.5 16 10 6.5 15.5 6.5 4.5" fill="currentColor" stroke="currentColor"/>',
 };
 
 export function iconSvg(name, size = 16) {

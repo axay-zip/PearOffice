@@ -1,0 +1,29 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PearOffice",
+  "version": "0.1.0",
+  "identifier": "org.pearoffice.desktop",
+  "build": {
+    "frontendDist": "../../../src/web"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "PearOffice Write",
+        "width": 1320,
+        "height": 840,
+        "minWidth": 820,
+        "minHeight": 540,
+        "url": "http://127.0.0.1:4870",
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:4870; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "active": false
+  }
+}

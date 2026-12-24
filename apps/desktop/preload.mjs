@@ -1,7 +1,7 @@
 // Preload bridge with contextIsolation on and zero raw Node exposure.
 import { contextBridge, ipcRenderer } from "electron";
 
-contextBridge.exposeInMainWorld("aetherworkShell", Object.freeze({
+contextBridge.exposeInMainWorld("pearofficeShell", Object.freeze({
   getAppInfo: () => ipcRenderer.invoke("app:getInfo"),
   setWindowTitle: (title) => ipcRenderer.invoke("window:setTitle", title),
   setTheme: (theme) => ipcRenderer.invoke("window:setTheme", theme),

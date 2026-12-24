@@ -4,15 +4,30 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { basename, extname, join, normalize, sep } from "node:path";
-import { docxToEditor, editorToDocx } from "./converter.mjs";
+import {
+  docxToEditor,
+  editorToDocx,
+  editorToPptx,
+  editorToXlsx,
+  pptxToEditor,
+  xlsxToEditor,
+} from "./converter.mjs";
 import { buildFontIndex, encodeFont } from "./fonts.mjs";
 import { buildTemplateDocx } from "../../packages/templates/docx-builder.mjs";
+import { buildStagePptx } from "../../packages/templates/pptx-builder.mjs";
+import { buildTablesXlsx } from "../../packages/templates/xlsx-builder.mjs";
 
 const MAX_UPLOAD = 100 * 1024 * 1024;
 const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const TYPES = {
-  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8", ".wasm": "application/wasm", ".json": "application/json",
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".json": "application/json",
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
   ".gif": "image/gif", ".bmp": "image/bmp", ".cur": "image/x-icon", ".txt": "text/plain; charset=utf-8",
 };
@@ -68,7 +83,7 @@ export async function createApp(config) {
     if (body.subarray(0, 4).toString("latin1") !== "PK\u0003\u0004") {
       throw new HttpError(415, "This isn't a DOCX file");
     }
-    const dir = await mkdtemp(join(tmpdir(), "aetherwork-"));
+    const dir = await mkdtemp(join(tmpdir(), "pearoffice-"));
     try {
       await writeFile(join(dir, "source.docx"), body);
       await docxToEditor(config.converterPath, dir, join(dir, "source.docx"), join(dir, "Editor.bin"));
@@ -84,7 +99,7 @@ export async function createApp(config) {
   async function createFromTemplate(url) {
     const templateId = url.searchParams.get("id") || "blank";
     const { name, data } = buildTemplateDocx(templateId);
-    const dir = await mkdtemp(join(tmpdir(), "aetherwork-"));
+    const dir = await mkdtemp(join(tmpdir(), "pearoffice-"));
     try {
       await writeFile(join(dir, "source.docx"), data);
       await docxToEditor(config.converterPath, dir, join(dir, "source.docx"), join(dir, "Editor.bin"));
@@ -95,6 +110,102 @@ export async function createApp(config) {
     const id = randomUUID();
     documents.set(id, { dir, name });
     return { id, name };
+  }
+
+  async function openPresentation(request, url) {
+    const body = await readBody(request);
+    if (body.subarray(0, 4).toString("latin1") !== "PK\u0003\u0004") {
+      throw new HttpError(415, "This isn't a PPTX file");
+    }
+    const dir = await mkdtemp(join(tmpdir(), "pearoffice-stage-"));
+    try {
+      await writeFile(join(dir, "source.pptx"), body);
+      await pptxToEditor(config.converterPath, dir, join(dir, "source.pptx"), join(dir, "Editor.bin"));
+    } catch (error) {
+      await rm(dir, { recursive: true, force: true });
+      throw new HttpError(422, error.message);
+    }
+    const id = randomUUID();
+    documents.set(id, { dir, name: basename(url.searchParams.get("name") || "Presentation.pptx"), kind: "pptx" });
+    return { id };
+  }
+
+  async function createFromTheme(url) {
+    const themeId = url.searchParams.get("id") || "basic-white";
+    const { name, data } = buildStagePptx(themeId);
+    const dir = await mkdtemp(join(tmpdir(), "pearoffice-stage-"));
+    try {
+      await writeFile(join(dir, "source.pptx"), data);
+      await pptxToEditor(config.converterPath, dir, join(dir, "source.pptx"), join(dir, "Editor.bin"));
+    } catch (error) {
+      await rm(dir, { recursive: true, force: true });
+      throw new HttpError(422, error.message);
+    }
+    const id = randomUUID();
+    documents.set(id, { dir, name, kind: "pptx" });
+    return { id, name };
+  }
+
+  async function savePresentation(id, request) {
+    const { dir } = getDocument(id);
+    const body = await readBody(request);
+    if (body.subarray(0, 5).toString("latin1") !== "PPTY;") throw new HttpError(400, "Unexpected presentation data");
+    const output = join(dir, `saved-${randomUUID()}.pptx`);
+    await writeFile(join(dir, "Editor.bin"), body);
+    try {
+      await editorToPptx(config.converterPath, dir, join(dir, "Editor.bin"), output);
+      return await readFile(output);
+    } finally {
+      await rm(output, { force: true });
+    }
+  }
+
+  async function openWorkbook(request, url) {
+    const body = await readBody(request);
+    if (body.subarray(0, 4).toString("latin1") !== "PK\u0003\u0004") {
+      throw new HttpError(415, "This isn't an XLSX file");
+    }
+    const dir = await mkdtemp(join(tmpdir(), "pearoffice-tables-"));
+    try {
+      await writeFile(join(dir, "source.xlsx"), body);
+      await xlsxToEditor(config.converterPath, dir, join(dir, "source.xlsx"), join(dir, "Editor.bin"));
+    } catch (error) {
+      await rm(dir, { recursive: true, force: true });
+      throw new HttpError(422, error.message);
+    }
+    const id = randomUUID();
+    documents.set(id, { dir, name: basename(url.searchParams.get("name") || "Workbook.xlsx"), kind: "xlsx" });
+    return { id };
+  }
+
+  async function createWorkbookFromTemplate(url) {
+    const templateId = url.searchParams.get("id") || "blank";
+    const { name, data } = buildTablesXlsx(templateId);
+    const dir = await mkdtemp(join(tmpdir(), "pearoffice-tables-"));
+    try {
+      await writeFile(join(dir, "source.xlsx"), data);
+      await xlsxToEditor(config.converterPath, dir, join(dir, "source.xlsx"), join(dir, "Editor.bin"));
+    } catch (error) {
+      await rm(dir, { recursive: true, force: true });
+      throw new HttpError(422, error.message);
+    }
+    const id = randomUUID();
+    documents.set(id, { dir, name, kind: "xlsx" });
+    return { id, name };
+  }
+
+  async function saveWorkbook(id, request) {
+    const { dir } = getDocument(id);
+    const body = await readBody(request);
+    if (body.subarray(0, 5).toString("latin1") !== "XLSY;") throw new HttpError(400, "Unexpected workbook data");
+    const output = join(dir, `saved-${randomUUID()}.xlsx`);
+    await writeFile(join(dir, "Editor.bin"), body);
+    try {
+      await editorToXlsx(config.converterPath, dir, join(dir, "Editor.bin"), output);
+      return await readFile(output);
+    } finally {
+      await rm(output, { force: true });
+    }
   }
 
   async function describeDocument(id) {
@@ -159,6 +270,38 @@ export async function createApp(config) {
       if (!isWrite && action === "media") return serveFile(response, join(getDocument(id).dir, "media"), item);
       throw new HttpError(405, "Not supported");
     }
+    if (area === "presentations") {
+      if (request.method === "POST" && id === "from-theme") {
+        return send(response, 201, JSON.stringify(await createFromTheme(url)), TYPES[".json"]);
+      }
+      if (request.method === "POST" && !id) {
+        return send(response, 201, JSON.stringify(await openPresentation(request, url)), TYPES[".json"]);
+      }
+      if (request.method === "POST" && action === "save") {
+        return send(response, 200, await savePresentation(id, request), PPTX_TYPE);
+      }
+      if (!isWrite && !action) return send(response, 200, JSON.stringify(await describeDocument(id)), TYPES[".json"]);
+      if (!isWrite && action === "content") return serveFile(response, getDocument(id).dir, "Editor.bin");
+      if (!isWrite && action === "media") return serveFile(response, join(getDocument(id).dir, "media"), item);
+      throw new HttpError(405, "Not supported");
+    }
+    if (area === "workbooks") {
+      if (request.method === "POST" && id === "from-template") {
+        return send(response, 201, JSON.stringify(await createWorkbookFromTemplate(url)), TYPES[".json"]);
+      }
+      if (request.method === "POST" && !id) {
+        return send(response, 201, JSON.stringify(await openWorkbook(request, url)), TYPES[".json"]);
+      }
+      if (request.method === "POST" && action === "save") {
+        return send(response, 200, await saveWorkbook(id, request), XLSX_TYPE);
+      }
+      if (!isWrite && !action) return send(response, 200, JSON.stringify(await describeDocument(id)), TYPES[".json"]);
+      if (!isWrite && action === "content") return serveFile(response, getDocument(id).dir, "Editor.bin");
+      if (!isWrite && action === "media") return serveFile(response, join(getDocument(id).dir, "media"), item);
+      throw new HttpError(405, "Not supported");
+    }
+    if (area === "stage" && !id && !isWrite) return serveFile(response, config.webDir, "stage.html");
+    if (area === "tables" && !id && !isWrite) return serveFile(response, config.webDir, "tables.html");
     if (isWrite) throw new HttpError(405, "Not supported");
     if (area === "fonts.js") return send(response, 200, fonts.script, TYPES[".js"]);
     if (area === "fonts" && id === "list") {

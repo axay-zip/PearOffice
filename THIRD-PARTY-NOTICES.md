@@ -1,6 +1,6 @@
 # Third-party notices
 
-This file lists the third-party software AetherWork uses. "VERIFY" marks a detail that hasn't been confirmed.
+This file lists the third-party software PearOffice uses. "VERIFY" marks a detail that hasn't been confirmed.
 
 The repository contains no third-party binaries, fonts, icons or copied snippets. It includes two third-party items: a licence text, and `converter/core.patch`, which quotes a few lines of ONLYOFFICE core's build files.
 
@@ -88,14 +88,14 @@ ONLYOFFICE Desktop Editors' own copy of `x2t` includes more, such as V8, OpenSSL
 
 ## Copyleft and other restrictions
 
-- **ONLYOFFICE sdkjs and x2t (AGPL-3.0).** AetherWork's own code is MIT, which can be combined with AGPL code. Anyone distributing the combined app must offer the complete source under the AGPL. The same applies to letting people use a modified version over a network.
-- **ONLYOFFICE additional terms.** The app must keep ONLYOFFICE's notices, visibly name it as the original developer, say that the version in use may be modified, and link to the licence. Modified versions must be marked with the date of the changes. The terms give no right to use ONLYOFFICE's trademarks. AetherWork shows this information under **About and Licences**.
+- **ONLYOFFICE sdkjs and x2t (AGPL-3.0).** PearOffice's own code is MIT, which can be combined with AGPL code. Anyone distributing the combined app must offer the complete source under the AGPL. The same applies to letting people use a modified version over a network.
+- **ONLYOFFICE additional terms.** The app must keep ONLYOFFICE's notices, visibly name it as the original developer, say that the version in use may be modified, and link to the licence. Modified versions must be marked with the date of the changes. The terms give no right to use ONLYOFFICE's trademarks. PearOffice shows this information under **About and Licences**.
 - **ONLYOFFICE non-code content (CC BY-SA 4.0).** Icons and images in the engine need attribution, and adapted versions must use the same licence.
 - **MPL components.** Changes to their files must be shared under the MPL. This doesn't extend to the rest of the app.
 - **Xpdf, DjVuLibre, JBIG-KIT, libdcr and libpsd (GPL and LGPL).** They are part of the converter, so anyone distributing it must offer its complete source, which the AGPL already requires. GPL-3.0 and GPL-2.0-or-later code can be combined with AGPL-3.0 code. libdcr's terms restrict some functions unless full source is offered.
 - **x265 (GPL-2.0).** `npm run converter` leaves it out. The copy of `x2t` in ONLYOFFICE Desktop Editors may include it.
 - **Unused source with stricter terms.** ONLYOFFICE core's source also contains GPC (`DesktopEditor/agg-2.4/gpc`), which is free for non-commercial use only. It isn't compiled into this build. Remove it from any copy of the source you distribute.
-- **Git (GPL-2.0).** It is only run as a separate tool, so it doesn't affect AetherWork's licence.
+- **Git (GPL-2.0).** It is only run as a separate tool, so it doesn't affect PearOffice's licence.
 
 ## Fonts
 

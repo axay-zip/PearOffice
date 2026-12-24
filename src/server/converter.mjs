@@ -5,7 +5,11 @@ import { join } from "node:path";
 
 const TIMEOUT_MS = 60_000;
 const FORMAT_DOCX = 65;
-const FORMAT_EDITOR_BINARY = 8193;
+const FORMAT_PPTX = 129;
+const FORMAT_XLSX = 257;
+const FORMAT_WORD_BINARY = 8193;
+const FORMAT_CELL_BINARY = 8194;
+const FORMAT_PPTX_BINARY = 8195;
 
 const escapeXml = (value) =>
   String(value).replace(/[<>&"']/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -32,7 +36,19 @@ async function convert(converterPath, workDir, from, to, format) {
 }
 
 export const docxToEditor = (converterPath, workDir, from, to) =>
-  convert(converterPath, workDir, from, to, FORMAT_EDITOR_BINARY);
+  convert(converterPath, workDir, from, to, FORMAT_WORD_BINARY);
 
 export const editorToDocx = (converterPath, workDir, from, to) =>
   convert(converterPath, workDir, from, to, FORMAT_DOCX);
+
+export const pptxToEditor = (converterPath, workDir, from, to) =>
+  convert(converterPath, workDir, from, to, FORMAT_PPTX_BINARY);
+
+export const editorToPptx = (converterPath, workDir, from, to) =>
+  convert(converterPath, workDir, from, to, FORMAT_PPTX);
+
+export const xlsxToEditor = (converterPath, workDir, from, to) =>
+  convert(converterPath, workDir, from, to, FORMAT_CELL_BINARY);
+
+export const editorToXlsx = (converterPath, workDir, from, to) =>
+  convert(converterPath, workDir, from, to, FORMAT_XLSX);

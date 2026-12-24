@@ -1,5 +1,5 @@
 {
-  "name": "@aetherwork/engine-onlyoffice",
+  "name": "@pearoffice/engine-onlyoffice",
   "version": "0.1.0",
   "private": true,
   "type": "module",

@@ -1,4 +1,4 @@
-/* Shared AetherWork shell styles — calm pre-2026 iWork layout.
+/* Shared PearOffice shell styles — calm pre-2026 iWork layout.
  * Subtle translucency on toolbar only; opaque panels behind controls & text.
  */
 
@@ -672,6 +672,55 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   color: var(--text-secondary);
 }
 
+/* ---------- Compact Inspector Grid Helpers ---------- */
+.margin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.margin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.margin-field .number-input {
+  max-width: none;
+  width: 100%;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+.check-row input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+.subtle-meta {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.bg-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bg-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid var(--hairline-strong);
+  padding: 0;
+  cursor: pointer;
+}
+.bg-swatch:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 /* ---------- Command Search (Ctrl+Shift+P) ---------- */
 .palette-dialog {
   width: min(520px, calc(100vw - 32px));
@@ -700,7 +749,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: none;
 }
 .palette-results {
-  max-height: 320px;
+  max-height: 312px;
   overflow-y: auto;
   padding: 6px;
 }

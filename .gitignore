@@ -6,6 +6,7 @@ node_modules/
 dist/
 out/
 release/
+target/
 *.tsbuildinfo
 
 # Engine source, fetched by script rather than committed

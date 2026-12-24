@@ -14,7 +14,7 @@ import {
 import { IPC_CHANNELS, validateIpcPayload } from "../apps/desktop/ipc-schema.mjs";
 
 test("atomicWriteFile writes verified bytes and detects external edits", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "aetherwork-safety-"));
+  const dir = await mkdtemp(join(tmpdir(), "pearoffice-safety-"));
   try {
     const file = join(dir, "doc.docx");
     await atomicWriteFile(file, Buffer.from("version-1"));
@@ -31,7 +31,7 @@ test("atomicWriteFile writes verified bytes and detects external edits", async (
 });
 
 test("recovery drafts write, list, and clean up safely", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "aetherwork-drafts-"));
+  const dir = await mkdtemp(join(tmpdir(), "pearoffice-drafts-"));
   try {
     await writeRecoveryDraft(dir, "doc-1", "Report.docx", Buffer.from("draft-bytes"));
     const drafts = await listRecoveryDrafts(dir);

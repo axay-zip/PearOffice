@@ -1,0 +1,314 @@
+// PearOffice Stage (Keynote alternative) UI controller.
+import { OnlyOfficeSlideAdapter } from "/packages/engine-onlyoffice/slide-adapter.mjs";
+import { STAGE_CATEGORIES, STAGE_THEMES } from "/packages/templates/stage-themes.mjs";
+import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
+import { applyTheme } from "/packages/ui-tokens/index.mjs";
+
+const $ = (id) => document.getElementById(id);
+const engine = new OnlyOfficeSlideAdapter();
+const deckId = new URLSearchParams(location.search).get("presentation");
+
+let activeCategory = "All";
+let activePanel = "format";
+let currentTheme = localStorage.getItem("pearoffice.theme") || "system";
+let notesBySlide = new Map();
+let timerInterval = null;
+let timerSeconds = 0;
+
+function setTheme(theme) {
+  currentTheme = applyTheme(theme);
+  localStorage.setItem("pearoffice.theme", currentTheme);
+  $("theme-select").value = currentTheme;
+  $("chooser-theme-btn").textContent = `Theme: ${currentTheme[0].toUpperCase()}${currentTheme.slice(1)}`;
+}
+
+async function request(path, options) {
+  const response = await fetch(path, options);
+  if (response.ok) return response;
+  const { error } = await response.json().catch(() => ({}));
+  throw new Error(error || "Something went wrong");
+}
+
+async function withStatus(message, work) {
+  $("status").textContent = message;
+  try {
+    await work();
+    $("status").textContent = "";
+  } catch (error) {
+    console.error(error);
+    $("status").textContent = error.message;
+  }
+}
+
+function enableControls(enabled) {
+  const ids = [
+    "toggle-navigator", "toggle-light-table", "add-slide", "add-text",
+    "play-btn", "save", "panel-format", "panel-animate", "panel-document",
+  ];
+  for (const id of ids) $(id).disabled = !enabled;
+}
+
+function setPanel(panel) {
+  const inspector = $("inspector");
+  if (!inspector.hidden && activePanel === panel) {
+    inspector.hidden = true;
+    for (const p of ["format", "animate", "document"]) $(`panel-${p}`).setAttribute("aria-pressed", "false");
+    engine.resize();
+    return;
+  }
+  activePanel = panel;
+  inspector.hidden = false;
+  for (const p of ["format", "animate", "document"]) {
+    $(`stage-panel-${p}`).hidden = p !== panel;
+    $(`panel-${p}`).setAttribute("aria-pressed", String(p === panel));
+  }
+  engine.resize();
+}
+
+function renderSlides() {
+  const count = engine.getSlideCount();
+  const active = engine.activeSlide;
+  $("slide-count-label").textContent = String(count);
+
+  const list = $("slide-list");
+  list.innerHTML = "";
+  const lightTable = $("light-table");
+  lightTable.innerHTML = "";
+
+  for (let i = 0; i < count; i += 1) {
+    const thumb = document.createElement("div");
+    thumb.className = `slide-thumb${i === active ? " active" : ""}`;
+    thumb.innerHTML = `
+      <span class="slide-thumb-index">${i + 1}</span>
+      <div class="slide-thumb-card">
+        <div class="slide-thumb-bar title"></div>
+        <div class="slide-thumb-bar short"></div>
+      </div>
+    `;
+    thumb.addEventListener("click", () => {
+      engine.selectSlide(i);
+      renderSlides();
+    });
+    list.append(thumb);
+
+    const card = document.createElement("div");
+    card.className = `light-table-item${i === active ? " active" : ""}`;
+    card.innerHTML = `
+      <div class="slide-thumb-card">
+        <div class="slide-thumb-bar title"></div>
+        <div class="slide-thumb-bar"></div>
+        <div class="slide-thumb-bar short"></div>
+      </div>
+      <span style="font-size:12px;color:var(--text-secondary);">Slide ${i + 1}</span>
+    `;
+    card.addEventListener("click", () => {
+      engine.selectSlide(i);
+      $("light-table").hidden = true;
+      $("toggle-light-table").setAttribute("aria-pressed", "false");
+      renderSlides();
+    });
+    lightTable.append(card);
+  }
+
+  $("slide-notes").value = notesBySlide.get(active) || "";
+}
+
+function updatePresenterView() {
+  const count = engine.getSlideCount();
+  const current = engine.activeSlide + 1;
+  $("presenter-slide-pos").textContent = `Slide ${current} of ${count}`;
+  $("presenter-current-label").textContent = `Slide ${current}`;
+  $("presenter-next-label").textContent = current < count ? `Slide ${current + 1}` : "End of Presentation";
+  $("presenter-notes-text").value = notesBySlide.get(engine.activeSlide) || "";
+}
+
+function startPresenterView() {
+  $("presenter-overlay").hidden = false;
+  timerSeconds = 0;
+  $("presenter-timer").textContent = "00:00";
+  updatePresenterView();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timerSeconds += 1;
+    const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+    const s = String(timerSeconds % 60).padStart(2, "0");
+    $("presenter-timer").textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+function endPresenterView() {
+  $("presenter-overlay").hidden = true;
+  clearInterval(timerInterval);
+}
+
+function renderThemeChooser() {
+  const nav = $("chooser-categories");
+  nav.innerHTML = "";
+  for (const cat of STAGE_CATEGORIES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cat-btn";
+    btn.setAttribute("aria-selected", String(cat === activeCategory));
+    btn.textContent = cat;
+    btn.addEventListener("click", () => {
+      activeCategory = cat;
+      renderThemeChooser();
+    });
+    nav.append(btn);
+  }
+
+  const grid = $("theme-grid");
+  grid.innerHTML = "";
+  const items = activeCategory === "All"
+    ? STAGE_THEMES
+    : STAGE_THEMES.filter((t) => t.category === activeCategory);
+
+  for (const theme of items) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "template-card";
+    card.innerHTML = `
+      <div class="stage-preview" style="background:${theme.bg};color:${theme.ink};">
+        <div class="stage-preview-title">Title</div>
+        <div class="stage-preview-sub" style="color:${theme.muted};">Subtitle text</div>
+        <div class="stage-preview-accent" style="background:${theme.accent};"></div>
+      </div>
+      <div class="template-name">${theme.name}</div>
+      <div class="template-desc">${theme.description}</div>
+    `;
+    card.addEventListener("click", () => {
+      withStatus(`Creating ${theme.name}…`, async () => {
+        const res = await request(`/presentations/from-theme?id=${encodeURIComponent(theme.id)}`, { method: "POST" });
+        const { id } = await res.json();
+        location.search = `?presentation=${id}`;
+      });
+    });
+    grid.append(card);
+  }
+}
+
+function importFile(file) {
+  return withStatus("Opening…", async () => {
+    const res = await request(`/presentations?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+    location.search = `?presentation=${(await res.json()).id}`;
+  });
+}
+
+function saveCopy() {
+  if (!deckId) return;
+  return withStatus("Saving…", async () => {
+    const res = await request(`/presentations/${deckId}/save`, { method: "POST", body: engine.serialize() });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await res.blob());
+    link.download = ($("doc-meta-name").textContent || "Presentation.pptx").replace(/(\.pptx)?$/i, " copy.pptx");
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    engine.markSaved();
+  });
+}
+
+async function openCurrentPresentation() {
+  return withStatus("Opening…", async () => {
+    const info = await (await request(`/presentations/${deckId}`)).json();
+    const [content] = await Promise.all([
+      request(`/presentations/${deckId}/content`),
+      engine.start("editor_sdk"),
+    ]);
+    await engine.open({ ...info, data: new Uint8Array(await content.arrayBuffer()) });
+    $("doc-meta-name").textContent = info.name;
+    document.title = `${info.name} – PearOffice Stage`;
+    enableControls(true);
+    $("inspector").hidden = false;
+    renderSlides();
+  });
+}
+
+// Wire controls
+$("open").addEventListener("click", () => $("file").click());
+$("start-open").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", ({ target }) => target.files[0] && importFile(target.files[0]));
+$("save").addEventListener("click", saveCopy);
+$("chooser-about").addEventListener("click", () => $("about-dialog").showModal());
+$("add-slide").addEventListener("click", () => { engine.addSlide(); setTimeout(renderSlides, 120); });
+$("dup-slide").addEventListener("click", () => { engine.duplicateSlide(); setTimeout(renderSlides, 120); });
+$("del-slide").addEventListener("click", () => { engine.deleteSlide(); setTimeout(renderSlides, 120); });
+$("add-text").addEventListener("click", () => engine.addTextBox());
+$("undo").addEventListener("click", () => engine.undo());
+$("redo").addEventListener("click", () => engine.redo());
+$("play-btn").addEventListener("click", startPresenterView);
+$("presenter-close").addEventListener("click", endPresenterView);
+$("presenter-prev").addEventListener("click", () => {
+  engine.selectSlide(Math.max(0, engine.activeSlide - 1));
+  updatePresenterView();
+  renderSlides();
+});
+$("presenter-next").addEventListener("click", () => {
+  engine.selectSlide(Math.min(engine.getSlideCount() - 1, engine.activeSlide + 1));
+  updatePresenterView();
+  renderSlides();
+});
+$("slide-notes").addEventListener("input", ({ target }) => notesBySlide.set(engine.activeSlide, target.value));
+$("presenter-notes-text").addEventListener("input", ({ target }) => {
+  notesBySlide.set(engine.activeSlide, target.value);
+  $("slide-notes").value = target.value;
+});
+
+$("toggle-navigator").addEventListener("click", ({ currentTarget }) => {
+  const show = $("navigator").hidden;
+  $("navigator").hidden = !show;
+  currentTarget.setAttribute("aria-pressed", String(show));
+  engine.resize();
+});
+$("toggle-light-table").addEventListener("click", ({ currentTarget }) => {
+  const show = $("light-table").hidden;
+  $("light-table").hidden = !show;
+  currentTarget.setAttribute("aria-pressed", String(show));
+  if (show) renderSlides();
+});
+
+for (const p of ["format", "animate", "document"]) {
+  $(`panel-${p}`).addEventListener("click", () => setPanel(p));
+}
+for (const btn of document.querySelectorAll("[data-transition]")) {
+  btn.addEventListener("click", () => {
+    for (const b of document.querySelectorAll("[data-transition]")) {
+      b.setAttribute("aria-pressed", String(b === btn));
+    }
+    engine.setSlideTransition(btn.dataset.transition, $("transition-duration").value);
+  });
+}
+$("transition-duration").addEventListener("input", ({ target }) => {
+  $("transition-duration-label").textContent = `${Number(target.value).toFixed(1)}s`;
+});
+for (const sw of document.querySelectorAll(".bg-swatch")) {
+  sw.addEventListener("click", () => {
+    const bg = sw.style.backgroundColor;
+    const match = bg.match(/\d+/g);
+    if (match && match.length >= 3) {
+      const hex = `#${match.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`;
+      engine.setSlideBackground(hex);
+    }
+  });
+}
+document.querySelector('#stage-panel-format input[type="color"]')?.addEventListener("input", ({ target }) => {
+  engine.setSlideBackground(target.value);
+});
+
+$("theme-select").addEventListener("change", ({ target }) => setTheme(target.value));
+$("chooser-theme-btn").addEventListener("click", () => {
+  const order = ["system", "light", "dark"];
+  setTheme(order[(order.indexOf(currentTheme) + 1) % order.length]);
+});
+
+engine.addEventListener("can-undo", ({ detail }) => { $("undo").disabled = !detail; });
+engine.addEventListener("can-redo", ({ detail }) => { $("redo").disabled = !detail; });
+engine.addEventListener("slide-change", renderSlides);
+addEventListener("resize", () => engine.resize());
+
+hydrateIcons(document);
+setTheme(currentTheme);
+renderThemeChooser();
+$("chooser").hidden = Boolean(deckId);
+$("navigator").hidden = !deckId;
+$("inspector").hidden = !deckId;
+if (deckId) openCurrentPresentation();

@@ -1,5 +1,5 @@
 // Electron main process with strict security baseline (Section 10.2).
-// Launches the existing loopback local host and opens AetherWork Write in a sandboxed window.
+// Launches the existing loopback local host and opens PearOffice Write in a sandboxed window.
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,7 +32,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 520,
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#1b1b1e" : "#e9e9ec",
-    title: "AetherWork Write",
+    title: "PearOffice Write",
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
     autoHideMenuBar: true,
     webPreferences: {
@@ -61,7 +61,7 @@ app.whenReady().then(async () => {
   localOrigin = await localHost.listen(0);
 
   registerIpc(IPC_CHANNELS.GET_APP_INFO, () => ({
-    name: "AetherWork Write",
+    name: "PearOffice Write",
     version: app.getVersion(),
     shell: "electron",
   }));

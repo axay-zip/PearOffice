@@ -64,6 +64,9 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
     on("asc_onItalic", (detail) => this.updateSelection({ italic: Boolean(detail) }));
     on("asc_onUnderline", (detail) => this.updateSelection({ underline: Boolean(detail) }));
     on("asc_onStrikeout", (detail) => this.updateSelection({ strike: Boolean(detail) }));
+    on("asc_onFontName", (detail) => {
+      if (detail) this.updateSelection({ fontFamily: String(detail) });
+    });
     on("asc_onFontFamily", (detail) => {
       if (detail) this.updateSelection({ fontFamily: String(detail) });
     });
@@ -168,9 +171,27 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
   setStrike(value) { this.#api?.put_TextPrStrikeout?.(Boolean(value)); }
 
   setFontFamily(family) {
-    if (!family || !this.#api?.put_TextPrFontFamily) return;
-    this.#api.put_TextPrFontFamily(family);
+    if (!family) return;
+    if (this.#api?.put_TextPrFontName) this.#api.put_TextPrFontName(family);
+    else if (this.#api?.put_TextPrFontFamily) this.#api.put_TextPrFontFamily(family);
     this.updateSelection({ fontFamily: family });
+  }
+
+  setCaps(allCaps) {
+    this.#api?.put_TextPrCaps?.(Boolean(allCaps));
+  }
+
+  setSmallCaps(smallCaps) {
+    this.#api?.put_TextPrSmallCaps?.(Boolean(smallCaps));
+  }
+
+  setCharSpacing(value) {
+    const n = Number(value);
+    if (Number.isFinite(n)) this.#api?.put_TextPrSpacing?.(n);
+  }
+
+  setLanguage(lang) {
+    if (lang) this.#api?.put_TextPrLang?.(lang);
   }
 
   setFontSize(sizePt) {

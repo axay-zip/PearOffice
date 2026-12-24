@@ -13,7 +13,7 @@ let origin;
 let dir;
 
 before(async () => {
-  dir = await mkdtemp(join(tmpdir(), "aetherwork-test-"));
+  dir = await mkdtemp(join(tmpdir(), "pearoffice-test-"));
   await writeFile(join(dir, "index.html"), "<!doctype html>");
   app = await createApp({
     fontDirs: [], converterPath: "missing", webDir: dir, engineDir: dir, engineVendorDir: dir, licensesDir: dir,
@@ -66,4 +66,11 @@ test("masks only the first 32 bytes of a font", () => {
   assert.equal(encoded[0], 0xa0);
   assert.equal(encoded[31], 0x48);
   assert.deepEqual([...encoded.subarray(32)], Array(8).fill(0));
+});
+
+test("serves .mjs files with JavaScript MIME type for ES modules", async () => {
+  await writeFile(join(dir, "mod.mjs"), "export const ok = true;");
+  const response = await fetch(`${origin}/mod.mjs`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/javascript/);
 });

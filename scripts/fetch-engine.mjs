@@ -27,4 +27,6 @@ if (actual !== COMMIT) {
   throw new Error(`Expected engine commit ${COMMIT} but found ${actual}. Remove vendor/sdkjs and try again.`);
 }
 
-run(process.env.PYTHON || "python", ["build/build.py", "--product", "word"], target);
+run(process.env.PYTHON || "python", [
+  "build/build.py", "--product", "word", "--product", "slide", "--product", "cell",
+], target);
