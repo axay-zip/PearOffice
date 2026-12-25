@@ -678,9 +678,22 @@ engine.addEventListener("context-menu", ({ detail }) => {
   openTablesContextMenu(detail?.x ? rect.left + detail.x : tablesLastRC.x, detail?.y ? rect.top + detail.y : tablesLastRC.y);
 });
 
-const tableCheckboxes = document.querySelectorAll('[data-tbl-pane="table"] input[type="checkbox"]');
-tableCheckboxes[4]?.addEventListener("change", ({ target }) => engine.setDisplayGridlines(target.checked));
-tableCheckboxes[0]?.addEventListener("change", ({ target }) => engine.setDisplayHeadings(target.checked));
+$("chk-show-gridlines")?.addEventListener("change", ({ target }) => engine.setDisplayGridlines(target.checked));
+$("chk-show-headings")?.addEventListener("change", ({ target }) => engine.setDisplayHeadings(target.checked));
+$("status")?.addEventListener("click", () => { $("status").textContent = ""; });
+engine.addEventListener("selection-info", () => {
+  const b = $("t-bold");
+  if (b) b.setAttribute("aria-pressed", String(Boolean(engine.selection.bold)));
+});
+document.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "s" && workbookId) { event.preventDefault(); saveCopy(); }
+  else if (key === "o") { event.preventDefault(); $("file").click(); }
+});
+addEventListener("beforeunload", (event) => {
+  if (engine.isModified) event.preventDefault();
+});
 $("panel-format").addEventListener("click", () => setPanel("format"));
 $("panel-organize").addEventListener("click", () => setPanel("organize"));
 

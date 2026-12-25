@@ -210,7 +210,8 @@ const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 </styleSheet>`;
 
 export function buildTablesXlsx(templateId = "blank") {
-  const tpl = TABLES_TEMPLATES.find((t) => t.id === templateId) || TABLES_TEMPLATES[0];
+  const tpl = TABLES_TEMPLATES.find((t) => t.id === templateId);
+  if (!tpl) throw new Error(`Unknown Tables template: ${templateId}`);
   return {
     name: `${tpl.name}.xlsx`,
     template: tpl,

@@ -91,23 +91,6 @@
         <!-- Format panel -->
         <div id="stage-panel-format" class="inspector-scroll">
           <section class="inspector-section">
-            <h3 class="section-label">Slide Layout</h3>
-            <select id="slide-layout" class="select-input" style="width:100%;" aria-label="Slide layout">
-              <option value="title">Title &amp; Subtitle</option>
-              <option value="title-body">Title &amp; Body</option>
-              <option value="section">Section Divider</option>
-              <option value="two-col">Two Columns</option>
-              <option value="media">Title &amp; Media</option>
-              <option value="blank">Blank</option>
-            </select>
-          </section>
-          <section class="inspector-section">
-            <h3 class="section-label">Appearance</h3>
-            <label class="check-row"><input type="checkbox" checked /> Title</label>
-            <label class="check-row"><input type="checkbox" checked /> Body</label>
-            <label class="check-row"><input type="checkbox" /> Slide Number</label>
-          </section>
-          <section class="inspector-section">
             <h3 class="section-label">Background</h3>
             <div class="bg-swatch-row">
               <button class="bg-swatch" type="button" style="background:#ffffff;" aria-label="White background"></button>
@@ -124,10 +107,6 @@
               <button id="dup-slide" class="btn" type="button" style="flex:1;">Duplicate</button>
               <button id="del-slide" class="btn" type="button" style="flex:1;">Delete</button>
             </div>
-          </section>
-          <section class="inspector-section">
-            <h3 class="section-label">Presenter Notes</h3>
-            <textarea id="slide-notes" rows="5" style="width:100%;border:1px solid var(--hairline);border-radius:6px;padding:8px;background:var(--control);color:var(--text);font:inherit;resize:vertical;" placeholder="Notes for the current slide…"></textarea>
           </section>
         </div>
 
@@ -151,26 +130,6 @@
               <input id="transition-duration" type="range" min="0.2" max="3" step="0.1" value="1" style="flex:1;" />
               <span id="transition-duration-label" style="width:36px;text-align:right;font-size:12px;">1.0s</span>
             </div>
-            <div class="control-row">
-              <span class="control-label">Start</span>
-              <select class="select-input" aria-label="Start transition">
-                <option value="click">On Click</option>
-                <option value="auto">Automatically</option>
-              </select>
-            </div>
-            <div class="control-row">
-              <span class="control-label">Delay (s)</span>
-              <input class="number-input" type="number" min="0" max="60" step="0.5" value="0" />
-            </div>
-          </section>
-          <section class="inspector-section">
-            <h3 class="section-label">Object Builds</h3>
-            <div class="format-group">
-              <button class="format-btn" type="button" aria-pressed="true">Build In</button>
-              <button class="format-btn" type="button">Action</button>
-              <button class="format-btn" type="button">Build Out</button>
-            </div>
-            <button class="btn" type="button" style="width:100%;margin-top:10px;">Build Order…</button>
           </section>
         </div>
 
@@ -186,19 +145,6 @@
                 <option value="dark">Dark</option>
               </select>
             </div>
-          </section>
-          <section class="inspector-section">
-            <h3 class="section-label">Slide Size</h3>
-            <select id="slide-size" class="select-input" style="width:100%;" aria-label="Slide size">
-              <option value="16:9">Widescreen (16:9)</option>
-              <option value="4:3">Standard (4:3)</option>
-            </select>
-          </section>
-          <section class="inspector-section">
-            <h3 class="section-label">Slideshow Settings</h3>
-            <label class="check-row"><input type="checkbox" /> Automatically play upon open</label>
-            <label class="check-row"><input type="checkbox" /> Loop slideshow</label>
-            <label class="check-row"><input type="checkbox" /> Restart show if idle</label>
           </section>
           <section class="inspector-section">
             <h3 class="section-label">Presentation File</h3>

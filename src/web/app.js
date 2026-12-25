@@ -128,6 +128,7 @@ function renderNavigator() {
       btn.type = "button";
       btn.className = `outline-item${/2/.test(h.level) ? " level-2" : /3/.test(h.level) ? " level-3" : ""}`;
       btn.textContent = h.text;
+      btn.addEventListener("click", () => engine.goToParagraph(h.index));
       body.append(btn);
     }
     return;
@@ -384,8 +385,13 @@ for (const btn of document.querySelectorAll("[data-orient]")) {
     for (const b of document.querySelectorAll("[data-orient]")) {
       b.setAttribute("aria-pressed", String(b === btn));
     }
+    engine.setOrientation(btn.dataset.orient === "portrait");
   });
 }
+$("status")?.addEventListener("click", () => { $("status").textContent = ""; });
+engine.addEventListener("engine-notice", ({ detail }) => {
+  $("status").textContent = String(detail || "");
+});
 $("open-stats-refresh")?.addEventListener("click", renderNavigator);
 document.querySelector('#inspector-format-panel select[aria-label="Document language"]')?.addEventListener("change", ({ target }) => {
   engine.setLanguage(target.value);

@@ -10,13 +10,15 @@ The repository contains no third-party binaries, fonts, icons or copied snippets
 |---|---|---|---|---|---|
 | ONLYOFFICE sdkjs | 10.0.0.176, commit `c1a29cc83824661d799711be14ef12b6125302f3` | Document editing and layout | **AGPL-3.0-only with additional terms** (copyleft). Non-code content is CC BY-SA 4.0. | <https://github.com/ONLYOFFICE/sdkjs> | Downloaded by `npm run engine` |
 | ONLYOFFICE core (`x2t` converter) | 10.0.0.176, commit `76af764fcb777291098c73728044249b6893af6a` | DOCX conversion | **AGPL-3.0-only with additional terms** (copyleft) | <https://github.com/ONLYOFFICE/core> | Downloaded and built by `npm run converter`, or installed separately |
-| fflate | 0.8.4 | Creating and reading test documents | MIT | <https://github.com/101arrowz/fflate> | Development dependency from npm |
+| fflate | 0.8.4 | Creating and reading OOXML documents | MIT | <https://github.com/101arrowz/fflate> | Bundled in Windows installer & npm dev dependency |
+| Tauri v2 (`tauri`, `tauri-build`, `wry`, `tao`, `webview2-com`) | 2.13.1 | Native Windows desktop shell (WebView2) | MIT OR Apache-2.0 | <https://tauri.app> | Compiled into `pearoffice-tauri.exe` |
+| Inno Setup | 6.7.3 | Windows installer packaging | Inno Setup Licence (permissive) | <https://jrsoftware.org/isinfo.php> | Build tool (`npm run installer`); not distributed |
 
 ## Tools
 
 | Name | Version | Used for | Licence | Project | How it is included |
 |---|---|---|---|---|---|
-| Node.js | 22.12 or later | Running the app and tests | MIT; bundled components have their own licences | <https://nodejs.org> | Installed separately |
+| Node.js | 22.12 or later (26.x in current local installer) | Local loopback host & tests | MIT; bundled components have their own licences | <https://nodejs.org> | Bundled as `runtime/node.exe` in Windows installer (or installed separately for dev) |
 | Python | 3 | Building the engine and converter | PSF-2.0 | <https://www.python.org> | Installed separately |
 | Git | Any recent version | Downloading source code | **GPL-2.0** (copyleft) | <https://git-scm.com> | Installed separately |
 | Visual Studio 2022 | 17 | Compiling the converter | **Proprietary** | <https://visualstudio.microsoft.com> | Installed separately |

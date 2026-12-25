@@ -1,6 +1,7 @@
-// ONLYOFFICE sdkjs implementation of OfficeEngineAdapter.
-// This is the ONLY frontend module that touches window.Asc / AscCommon / AscCommonWord.
+// ONLYOFFICE sdkjs/word implementation of OfficeEngineAdapter for PearOffice Write.
+// This is the ONLY frontend module for Write that touches window.Asc / AscCommon / AscCommonWord.
 import { OfficeEngineAdapter } from "/packages/engine-adapter/index.mjs";
+import { reportEngineError, tryEngine, verifyEngineMethods } from "./errors.mjs";
 
 const ENGINE_ROOT = "/engine/";
 
@@ -21,16 +22,6 @@ async function waitFor(check, what, timeout = 30_000) {
     if (performance.now() > deadline) throw new Error(`${what} took too long`);
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
-}
-
-function rgbToHex(color) {
-  if (!color) return "#1d1d1f";
-  if (typeof color === "string") return color.startsWith("#") ? color : `#${color}`;
-  if (typeof color.get_r === "function") {
-    const hex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
-    return `#${hex(color.get_r())}${hex(color.get_g())}${hex(color.get_b())}`;
-  }
-  return "#1d1d1f";
 }
 
 export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
@@ -84,9 +75,17 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
       const n = Number(detail);
       if (Number.isFinite(n) && n > 0) this.updateSelection({ fontSizePt: n });
     });
-    on("asc_onTextAlign", (detail) => {
-      const map = { 0: "left", 1: "right", 2: "center", 3: "justify" };
+    // sdkjs alignment enum: right = 0, left = 1, center = 2, justify = 3 (commonDefines.js).
+    // word/api.js emits asc_onPrAlign (line 5080), not asc_onTextAlign.
+    on("asc_onPrAlign", (detail) => {
+      const map = { 0: "right", 1: "left", 2: "center", 3: "justify" };
       if (map[detail] !== undefined) this.updateSelection({ align: map[detail] });
+    });
+    on("asc_onParaStyleName", (name) => {
+      if (typeof name === "string" && name) {
+        const display = name === "Normal" ? "Body" : name;
+        this.updateSelection({ paragraphStyle: display, styleOverridden: false });
+      }
     });
     on("asc_onCanUndo", (detail) => {
       this.updateSelection({ canUndo: Boolean(detail) });
@@ -100,13 +99,30 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
       const text = this.getSelectedText();
       this.updateSelection({ hasTextSelection: text.length > 0, selectedText: text });
     });
-    on("asc_onDocumentModified", (detail) => this.setModified(Boolean(detail)));
-    on("asc_onDocumentModifiedChanged", (detail) => this.setModified(Boolean(detail)));
+    // word/api.js triggers asc_onDocumentModifiedChanged with no payload, so query isDocumentModified().
+    on("asc_onDocumentModifiedChanged", () => {
+      const mod = typeof api.isDocumentModified === "function" ? Boolean(api.isDocumentModified()) : true;
+      this.setModified(mod);
+    });
+    on("asc_onDocumentModified", (detail) => {
+      const mod = detail === undefined && typeof api.isDocumentModified === "function"
+        ? Boolean(api.isDocumentModified())
+        : Boolean(detail);
+      this.setModified(mod);
+    });
 
     await waitFor(() => api.isLoadFullApi && api._isLoadedModules(), "Starting the editor");
     window.AscCommon.g_font_loader.fontFilesPath = "/fonts/";
-    // Turn off spellcheck because no external dictionary service is used.
     api.SpellCheckApi.checkDictionary = () => false;
+    verifyEngineMethods(api, "Write", [
+      "openDocument", "Undo", "Redo", "Copy", "Cut", "Paste",
+      "put_TextPrBold", "put_TextPrItalic", "put_TextPrUnderline", "put_TextPrStrikeout",
+      "put_TextPrFontName", "put_TextPrFontSize", "put_TextColor", "put_PrAlign",
+      "put_PrLineSpacing", "put_Style", "put_Table", "put_AddPageBreak",
+      "AddShapeOnCurrentPage", "AddTextArt", "asc_addChartDrawingObject", "AddImage",
+      "change_PageOrient", "zoom", "zoomIn", "zoomOut", "zoom100",
+      "isDocumentModified", "SetUnchangedDocument",
+    ]);
     this.#started = true;
   }
 
@@ -154,21 +170,21 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
   }
 
   serialize() {
-    const writer = new window.AscCommonWord.BinaryFileWriter(this.#api.WordControl.m_oLogicDocument);
+    const doc = this.#api?.WordControl?.m_oLogicDocument;
+    if (!doc) throw new Error("Document is not loaded.");
+    const writer = new window.AscCommonWord.BinaryFileWriter(doc);
     return writer.Write(true).slice();
   }
 
   markSaved() {
-    this.#api?.SetUnchangedDocument();
+    this.#api?.SetUnchangedDocument?.();
     this.setModified(false);
   }
 
   getSelectedText() {
-    try {
-      return this.#api?.WordControl?.m_oLogicDocument?.GetSelectedText?.() || "";
-    } catch {
-      return "";
-    }
+    return tryEngine(this, "Write.getSelectedText", () => (
+      this.#api?.WordControl?.m_oLogicDocument?.GetSelectedText?.() || ""
+    ), "");
   }
 
   getAccessibleText() {
@@ -183,18 +199,11 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
 
   setFontFamily(family) {
     if (!family) return;
-    if (this.#api?.put_TextPrFontName) this.#api.put_TextPrFontName(family);
-    else if (this.#api?.put_TextPrFontFamily) this.#api.put_TextPrFontFamily(family);
-    this.updateSelection({ fontFamily: family });
+    this.#api?.put_TextPrFontName?.(family);
   }
 
-  setCaps(allCaps) {
-    this.#api?.put_TextPrCaps?.(Boolean(allCaps));
-  }
-
-  setSmallCaps(smallCaps) {
-    this.#api?.put_TextPrSmallCaps?.(Boolean(smallCaps));
-  }
+  setCaps(allCaps) { this.#api?.put_TextPrCaps?.(Boolean(allCaps)); }
+  setSmallCaps(smallCaps) { this.#api?.put_TextPrSmallCaps?.(Boolean(smallCaps)); }
 
   setCharSpacing(value) {
     const n = Number(value);
@@ -205,139 +214,111 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
     if (lang) this.#api?.put_TextPrLang?.(lang);
   }
 
-  setBaseline(mode) {
-    // 0 = normal, 1 = superscript, 2 = subscript
-    this.#api?.put_TextPrBaseline?.(Number(mode) || 0);
-  }
+  setBaseline(mode) { this.#api?.put_TextPrBaseline?.(Number(mode) || 0); }
+  setRtl(isRtl) { this.#api?.asc_setRtlTextDirection?.(Boolean(isRtl)); }
 
-  setRtl(isRtl) {
-    this.#api?.asc_setRtlTextDirection?.(Boolean(isRtl));
-  }
-
-  copy() { try { this.#api?.Copy?.(); } catch {} }
-  cut() { try { this.#api?.Cut?.(); } catch {} }
-  paste() { try { this.#api?.Paste?.(); } catch {} }
-  addHorizontalRule() { try { this.#api?.asc_addHorizontalRule?.(); } catch {} }
-  addFootnote(text = "") { try { this.#api?.asc_AddFootnote?.(text); } catch {} }
-  addEndnote(text = "") { try { this.#api?.asc_AddEndnote?.(text); } catch {} }
-  addDropCap(inText = true) { try { this.#api?.asc_addDropCap?.(Boolean(inText)); } catch {} }
-  addSpaceBefore() { try { this.#api?.asc_addSpaceBeforeParagraph?.(); } catch {} }
-  addSpaceAfter() { try { this.#api?.asc_addSpaceAfterParagraph?.(); } catch {} }
-  addImageDialog() { try { this.#api?.AddImage?.(); } catch {} }
-  onContextMenuShow() { try { this.#api?.asc_OnShowContextMenu?.(); } catch {} }
-  onContextMenuHide() { try { this.#api?.asc_OnHideContextMenu?.(); } catch {} }
+  copy() { tryEngine(this, "Write.copy", () => this.#api?.Copy?.()); }
+  cut() { tryEngine(this, "Write.cut", () => this.#api?.Cut?.()); }
+  paste() { tryEngine(this, "Write.paste", () => this.#api?.Paste?.()); }
+  addHorizontalRule() { tryEngine(this, "Write.horizontalRule", () => this.#api?.asc_addHorizontalRule?.()); }
+  addFootnote(text = "") { tryEngine(this, "Write.footnote", () => this.#api?.asc_AddFootnote?.(text)); }
+  addEndnote(text = "") { tryEngine(this, "Write.endnote", () => this.#api?.asc_AddEndnote?.(text)); }
+  addDropCap(inText = true) { tryEngine(this, "Write.dropCap", () => this.#api?.asc_addDropCap?.(Boolean(inText))); }
+  addSpaceBefore() { tryEngine(this, "Write.spaceBefore", () => this.#api?.asc_addSpaceBeforeParagraph?.()); }
+  addSpaceAfter() { tryEngine(this, "Write.spaceAfter", () => this.#api?.asc_addSpaceAfterParagraph?.()); }
+  addImageDialog() { tryEngine(this, "Write.addImage", () => this.#api?.AddImage?.()); }
+  onContextMenuShow() { tryEngine(this, "Write.ctxShow", () => this.#api?.asc_OnShowContextMenu?.()); }
+  onContextMenuHide() { tryEngine(this, "Write.ctxHide", () => this.#api?.asc_OnHideContextMenu?.()); }
 
   findText(query, next = true) {
     if (!query || !this.#api?.asc_findText) return;
-    try {
+    tryEngine(this, "Write.findText", () => {
       const FindProps = window.Asc?.asc_CFindTextProperties;
       const props = FindProps ? new FindProps() : {};
       if (props.put_Text) props.put_Text(query);
       else props.SetText?.(query);
       this.#api.asc_findText(props, Boolean(next));
-    } catch {}
-  }
-
-  syncSkin(isDark) {
-    try {
-      this.#api?.asc_setSkin?.(isDark ? "dark" : "light");
-    } catch {}
+    });
   }
 
   setFontSize(sizePt) {
     const n = Number(sizePt);
-    if (!Number.isFinite(n) || n <= 0 || !this.#api?.put_TextPrFontSize) return;
-    this.#api.put_TextPrFontSize(n);
-    this.updateSelection({ fontSizePt: n });
+    if (!Number.isFinite(n) || n <= 0) return;
+    this.#api?.put_TextPrFontSize?.(n);
   }
 
   setTextColor(hex) {
     if (!hex) return;
     const clean = hex.replace("#", "");
     if (!/^[0-9a-f]{6}$/i.test(clean)) return;
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    try {
+    tryEngine(this, "Write.setTextColor", () => {
       const color = new window.Asc.asc_CColor();
-      color.put_r(r);
-      color.put_g(g);
-      color.put_b(b);
-      if (this.#api?.put_TextColor) this.#api.put_TextColor(color);
-      else if (this.#api?.put_TextPrColor) this.#api.put_TextPrColor(color);
-      this.updateSelection({ textColor: rgbToHex(color) });
-    } catch {}
+      color.put_r(parseInt(clean.slice(0, 2), 16));
+      color.put_g(parseInt(clean.slice(2, 4), 16));
+      color.put_b(parseInt(clean.slice(4, 6), 16));
+      this.#api?.put_TextColor?.(color);
+    });
   }
 
   setAlign(mode) {
-    const map = { left: 0, right: 1, center: 2, justify: 3 };
+    // sdkjs alignment enum: right = 0, left = 1, center = 2, justify = 3 (commonDefines.js).
+    const map = { right: 0, left: 1, center: 2, justify: 3 };
     if (map[mode] === undefined) return;
-    try {
-      if (this.#api?.put_PrAlign) this.#api.put_PrAlign(map[mode]);
-      else if (this.#api?.put_ParaPrJc) this.#api.put_ParaPrJc(map[mode]);
-      this.updateSelection({ align: mode });
-    } catch {}
+    tryEngine(this, "Write.setAlign", () => {
+      this.#api?.put_PrAlign?.(map[mode]);
+    });
   }
 
   setLineSpacing(multiple) {
     const n = Number(multiple);
     if (!Number.isFinite(n) || n <= 0) return;
-    try {
-      // ONLYOFFICE Word uses LineRule=0 (auto/multiple), Line in 240ths or float multiplier.
-      if (this.#api?.put_PrLineSpacing) this.#api.put_PrLineSpacing(0, Math.round(n * 240));
-      else if (this.#api?.put_ParaPrSpacingLine) this.#api.put_ParaPrSpacingLine(n);
-      this.updateSelection({ lineSpacing: n });
-    } catch {}
+    tryEngine(this, "Write.setLineSpacing", () => {
+      // Rule 1 = auto multiplier (e.g. 1.0, 1.15, 1.5, 2.0). Rule 0 is "at least" in mm.
+      this.#api?.put_PrLineSpacing?.(1, n);
+    });
   }
 
-  toggleBulletList() {
-    try {
-      if (this.#api?.put_ListType) this.#api.put_ListType(1, 0);
-      else this.#api?.put_ParaPrBullets?.();
-    } catch {}
+  setOrientation(isPortrait) {
+    tryEngine(this, "Write.setOrientation", () => {
+      this.#api?.change_PageOrient?.(Boolean(isPortrait));
+    });
   }
-  toggleNumberList() {
-    try {
-      if (this.#api?.put_ListType) this.#api.put_ListType(2, 0);
-      else this.#api?.put_ParaPrNumbering?.();
-    } catch {}
-  }
-  indent() { try { this.#api?.IncreaseIndent?.(); } catch {} }
-  outdent() { try { this.#api?.DecreaseIndent?.(); } catch {} }
+
+  toggleBulletList() { tryEngine(this, "Write.bulletList", () => this.#api?.put_ListType?.(1, 0)); }
+  toggleNumberList() { tryEngine(this, "Write.numberList", () => this.#api?.put_ListType?.(2, 0)); }
+  indent() { tryEngine(this, "Write.indent", () => this.#api?.IncreaseIndent?.()); }
+  outdent() { tryEngine(this, "Write.outdent", () => this.#api?.DecreaseIndent?.()); }
+
   insertPageBreak() {
-    try {
-      // put_AddPageBreak inserts an immediate page break run; put_PageBreak only toggles pageBreakBefore.
-      if (this.#api?.put_AddPageBreak) this.#api.put_AddPageBreak();
-      else if (this.#api?.put_PageBreak) this.#api.put_PageBreak(true);
-    } catch (err) {
-      console.error("[Write] insertPageBreak failed:", err);
-    }
+    tryEngine(this, "Write.insertPageBreak", () => {
+      this.#api?.put_AddPageBreak?.();
+    });
   }
+
   selectAll() {
-    try {
+    tryEngine(this, "Write.selectAll", () => {
       this.#api?.WordControl?.m_oLogicDocument?.SelectAll?.();
-    } catch (err) {
-      console.error("[Write] selectAll failed:", err);
-    }
+    });
   }
+
   clearFormatting() {
-    try {
+    tryEngine(this, "Write.clearFormatting", () => {
       // ONLYOFFICE spells ClearFormating with one 't'.
-      if (this.#api?.ClearFormating) this.#api.ClearFormating();
-      else this.#api?.ClearFormatting?.();
-    } catch {}
+      this.#api?.ClearFormating?.();
+    });
   }
+
   insertShape(preset = "rect") {
-    try { this.#api?.AddShapeOnCurrentPage?.(preset); } catch {}
+    tryEngine(this, "Write.insertShape", () => this.#api?.AddShapeOnCurrentPage?.(preset));
   }
   insertTextBox() {
-    try { this.#api?.AddTextArt?.(0); } catch {}
+    tryEngine(this, "Write.insertTextBox", () => this.#api?.AddTextArt?.(0));
   }
   insertChart(type = 0) {
-    try { this.#api?.asc_addChartDrawingObject?.(type, undefined, true); } catch {}
+    tryEngine(this, "Write.insertChart", () => this.#api?.asc_addChartDrawingObject?.(type, undefined, true));
   }
   insertTableOfContents() {
-    try { this.#api?.asc_AddTableOfContents?.(); } catch {}
+    tryEngine(this, "Write.insertTOC", () => this.#api?.asc_AddTableOfContents?.());
   }
 
   setParagraphStyle(styleName) {
@@ -351,28 +332,20 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
       Caption: "Caption",
     };
     const target = styleMap[styleName] || "Normal";
-    try {
-      if (this.#api?.SetStyle) this.#api.SetStyle(target);
-      else if (this.#api?.put_ParaPrStyle) this.#api.put_ParaPrStyle(target);
-    } catch {
-      // Fallback safely if engine style API signature differs.
-    }
-    this.updateSelection({ paragraphStyle: styleName, styleOverridden: false });
+    tryEngine(this, "Write.setParagraphStyle", () => {
+      this.#api?.put_Style?.(target);
+    });
   }
 
   insertTable(rows = 3, cols = 3) {
     const r = Math.max(1, Math.min(20, Number(rows) || 3));
     const c = Math.max(1, Math.min(12, Number(cols) || 3));
-    try {
-      if (this.#api?.put_Table) this.#api.put_Table(c, r);
-      else if (this.#api?.InsertTable) this.#api.InsertTable(r, c);
-      else if (this.#api?.asc_InsertTable) this.#api.asc_InsertTable(r, c);
-    } catch {}
+    tryEngine(this, "Write.insertTable", () => this.#api?.put_Table?.(c, r));
   }
 
   insertComment(text = "") {
     if (!text) return;
-    try {
+    tryEngine(this, "Write.insertComment", () => {
       if (this.#api?.asc_addComment && window.Asc?.asc_CCommentDataWord) {
         const data = new window.Asc.asc_CCommentDataWord();
         data.asc_putText?.(text);
@@ -380,37 +353,56 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
         data.asc_putUserId?.("local");
         this.#api.asc_addComment(data);
       } else {
-        this.#api?.AddComment?.(text);
+        reportEngineError(this, "Write.insertComment", new Error("Comment API unavailable"), "Comments are not available in this engine build.");
       }
-    } catch {}
+    });
   }
 
   getPageCount() {
-    try {
+    return tryEngine(this, "Write.getPageCount", () => {
       const n = this.#api?.WordControl?.m_oLogicDocument?.GetPagesCount?.();
       return Number.isFinite(n) && n > 0 ? n : 1;
-    } catch {
-      return 1;
-    }
+    }, 1);
+  }
+
+  goToParagraph(index) {
+    tryEngine(this, "Write.goToParagraph", () => {
+      const doc = this.#api?.WordControl?.m_oLogicDocument;
+      const para = doc?.GetAllParagraphs?.()?.[index];
+      if (!para) return;
+      para.MoveCursorToStartPos?.(false);
+      doc.Recalculate?.();
+      this.#api?.WordControl?.OnScroll?.();
+    });
   }
 
   getOutline() {
-    try {
+    return tryEngine(this, "Write.getOutline", () => {
       const doc = this.#api?.WordControl?.m_oLogicDocument;
       if (!doc?.GetAllParagraphs) return [];
+      const styles = doc.GetStyles?.();
       const paras = doc.GetAllParagraphs();
       const headings = [];
-      for (const p of paras) {
-        const style = String(p?.GetStyle?.()?.GetName?.() || "");
-        if (/heading|title/i.test(style)) {
+      for (let i = 0; i < paras.length; i += 1) {
+        const p = paras[i];
+        const styleId = p?.GetParagraphStyle?.();
+        let styleName = "";
+        let headingLvl = -1;
+        if (styleId && styles) {
+          headingLvl = styles.GetHeadingLevelById?.(styleId) ?? -1;
+          const styleObj = styles.Get?.(styleId);
+          styleName = String(styleObj?.GetName?.() || styleId || "");
+        }
+        if (headingLvl >= 0 || /heading|title/i.test(styleName)) {
           const text = String(p?.GetText?.() || "").trim();
-          if (text) headings.push({ level: style, text });
+          if (text) {
+            const label = headingLvl >= 0 ? `Heading ${headingLvl + 1}` : styleName;
+            headings.push({ level: label, text, index: i });
+          }
         }
       }
       return headings;
-    } catch {
-      return [];
-    }
+    }, []);
   }
 
   setRulers(visible) {
@@ -424,23 +416,26 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
   setZoom(percent) {
     const clamped = Math.max(50, Math.min(300, Math.round(percent)));
     this.#zoom = clamped;
-    try {
-      if (this.#api?.zoom) this.#api.zoom(clamped);
-      else this.#api?.asc_SetZoom?.(clamped);
-    } catch {}
+    tryEngine(this, "Write.setZoom", () => this.#api?.zoom?.(clamped));
     return clamped;
   }
   zoomIn() {
-    try { if (this.#api?.zoomIn) { this.#api.zoomIn(); this.#zoom = Math.min(300, this.#zoom + 15); return this.#zoom; } } catch {}
-    return this.setZoom(this.#zoom + 15);
+    tryEngine(this, "Write.zoomIn", () => {
+      this.#api?.zoomIn?.();
+      this.#zoom = Math.min(300, this.#zoom + 15);
+    });
+    return this.#zoom;
   }
   zoomOut() {
-    try { if (this.#api?.zoomOut) { this.#api.zoomOut(); this.#zoom = Math.max(50, this.#zoom - 15); return this.#zoom; } } catch {}
-    return this.setZoom(this.#zoom - 15);
+    tryEngine(this, "Write.zoomOut", () => {
+      this.#api?.zoomOut?.();
+      this.#zoom = Math.max(50, this.#zoom - 15);
+    });
+    return this.#zoom;
   }
   zoomReset() {
     this.#zoom = 100;
-    try { if (this.#api?.zoom100) this.#api.zoom100(); else this.setZoom(100); } catch {}
+    tryEngine(this, "Write.zoomReset", () => this.#api?.zoom100?.());
     return 100;
   }
 

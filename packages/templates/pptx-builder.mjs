@@ -169,7 +169,8 @@ function themeXml(accent) {
 }
 
 export function buildStagePptx(themeId = "basic-white") {
-  const theme = STAGE_THEMES.find((t) => t.id === themeId) || STAGE_THEMES[0];
+  const theme = STAGE_THEMES.find((t) => t.id === themeId);
+  if (!theme) throw new Error(`Unknown Stage theme: ${themeId}`);
   return {
     name: `${theme.name}.pptx`,
     theme,

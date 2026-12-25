@@ -113,7 +113,8 @@ function renderSlides() {
     lightTable.append(card);
   }
 
-  $("slide-notes").value = notesBySlide.get(active) || "";
+  const notesEl = $("slide-notes");
+  if (notesEl) notesEl.value = notesBySlide.get(active) || "";
 }
 
 function updatePresenterView() {
@@ -130,6 +131,7 @@ function startPresenterView() {
   timerSeconds = 0;
   $("presenter-timer").textContent = "00:00";
   updatePresenterView();
+  engine.startSlideshow("editor_sdk", engine.activeSlide);
   clearInterval(timerInterval);
   timerInterval = setInterval(() => {
     timerSeconds += 1;
@@ -140,6 +142,7 @@ function startPresenterView() {
 }
 
 function endPresenterView() {
+  engine.endSlideshow();
   $("presenter-overlay").hidden = true;
   clearInterval(timerInterval);
 }
@@ -249,8 +252,8 @@ function openStageContextMenu(clientX, clientY) {
       { separator: true },
       { label: "Add Text Box", onClick: () => engine.addTextBox() },
       { label: "Add Slide Number", onClick: () => engine.addSlideNumber() },
-      { label: "Toggle Smart Guides", onClick: () => engine.setShowSmartGuides(true) },
-      { label: "Toggle Gridlines", onClick: () => engine.setShowGridlines(true) },
+      { label: "Toggle Smart Guides", onClick: () => engine.toggleSmartGuides() },
+      { label: "Toggle Gridlines", onClick: () => engine.toggleGridlines() },
       { separator: true },
       { label: "Present Slideshow", onClick: startPresenterView },
     ],
@@ -291,11 +294,38 @@ $("presenter-next").addEventListener("click", () => {
   updatePresenterView();
   renderSlides();
 });
-$("slide-notes").addEventListener("input", ({ target }) => notesBySlide.set(engine.activeSlide, target.value));
-$("presenter-notes-text").addEventListener("input", ({ target }) => {
+$("slide-notes")?.addEventListener("input", ({ target }) => notesBySlide.set(engine.activeSlide, target.value));
+$("presenter-notes-text")?.addEventListener("input", ({ target }) => {
   notesBySlide.set(engine.activeSlide, target.value);
-  $("slide-notes").value = target.value;
+  const sn = $("slide-notes");
+  if (sn) sn.value = target.value;
 });
+$("status")?.addEventListener("click", () => { $("status").textContent = ""; });
+engine.addEventListener("engine-notice", ({ detail }) => { $("status").textContent = String(detail || ""); });
+document.addEventListener("keydown", (event) => {
+  if (!$("presenter-overlay").hidden) {
+    if (event.key === "Escape") { event.preventDefault(); endPresenterView(); return; }
+    if (event.key === "ArrowRight" || event.key === " ") {
+      event.preventDefault();
+      engine.nextSlide();
+      engine.selectSlide(Math.min(engine.getSlideCount() - 1, engine.activeSlide + 1));
+      updatePresenterView();
+      return;
+    }
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      engine.prevSlide();
+      engine.selectSlide(Math.max(0, engine.activeSlide - 1));
+      updatePresenterView();
+      return;
+    }
+  }
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "s" && deckId) { event.preventDefault(); saveCopy(); }
+  else if (key === "o") { event.preventDefault(); $("file").click(); }
+});
+addEventListener("beforeunload", (event) => { if (engine.isModified) event.preventDefault(); });
 
 $("toggle-navigator").addEventListener("click", ({ currentTarget }) => {
   const show = $("navigator").hidden;
@@ -378,9 +408,9 @@ mountUnifiedAppMenu($("menu-btn"), {
   insertShape: () => engine.insertShape("rect"),
   insertMedia: () => engine.insertImage(),
   insertComment: () => { const t = window.prompt("Add a comment:"); if (t?.trim()) engine.insertComment(t.trim()); },
-  bold: () => engine.setBold(true),
-  italic: () => engine.setItalic(true),
-  underline: () => engine.setUnderline(true),
+  bold: () => engine.toggleBold(),
+  italic: () => engine.toggleItalic(),
+  underline: () => engine.toggleUnderline(),
   clearFormatting: () => engine.clearFormatting(),
   zoomIn: () => engine.zoomIn(),
   zoomOut: () => engine.zoomOut(),

@@ -291,7 +291,8 @@ const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
  * Creates a valid DOCX buffer for any template id in WRITE_TEMPLATES.
  */
 export function buildTemplateDocx(templateId = "blank") {
-  const tpl = WRITE_TEMPLATES.find((t) => t.id === templateId) || WRITE_TEMPLATES[0];
+  const tpl = WRITE_TEMPLATES.find((t) => t.id === templateId);
+  if (!tpl) throw new Error(`Unknown Write template: ${templateId}`);
   const isLandscape = tpl.id === "blank-landscape";
   const sectPr = isLandscape
     ? `<w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080"/></w:sectPr>`

@@ -80,7 +80,7 @@ html, body {
 }
 
 @media (min-width: 1180px) {
-  .doc-title-block.visible { display: none; }
+  .doc-title-block.visible { display: block; }
 }
 
 .tool-btn {
@@ -634,6 +634,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   padding: 0;
   border: 0;
   background: transparent;
+  font: inherit;
   text-align: left;
   cursor: pointer;
   color: var(--text);
@@ -864,6 +865,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .margin-field .number-input {
   max-width: none;
   width: 100%;
+  min-height: var(--control-height);
 }
 .check-row {
   display: flex;
@@ -985,6 +987,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   color: var(--text);
   font-size: var(--text-label);
   box-shadow: var(--shadow-popover);
+  cursor: pointer;
 }
 .status-toast:empty { display: none; }
 

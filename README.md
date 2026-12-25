@@ -28,8 +28,10 @@ PearOffice ships three integrated apps sharing a unified frosted Light/Dark desi
 ### Current Limits
 
 - Password-protected files are not supported.
+- PDF export is not available in this build (`x2t.exe` was built without V8).
 - Spell checking is off (no external dictionary service is used).
 - Characters missing from a document's font may show as empty boxes.
+- In Tables, toggling **Show grid lines** currently leaves faint grid lines visible on the canvas (being investigated).
 - Installer and full QA are currently Windows x64 only.
 
 ## Windows Installer (End Users & Developers)
@@ -41,7 +43,7 @@ PearOffice includes a self-contained **Inno Setup 6** Windows installer (`npm ru
 - Local server, UI, workspace packages, and `fflate`
 - Offline ONLYOFFICE `sdkjs` (`word`, `slide`, `cell`, `common`)
 - Self-built `x2t.exe` converter and DLLs
-- `LICENSE`, `THIRD-PARTY-NOTICES.md`, and `licenses/ONLYOFFICE-sdkjs-LICENSE.txt`
+- `LICENSE`, `THIRD-PARTY-NOTICES.md`, `LICENSE-COMBINED.txt` (MIT + ONLYOFFICE AGPLv3 shown on the installer licence page), and `licenses/ONLYOFFICE-sdkjs-LICENSE.txt`
 
 The installer runs per-user by default (`%LOCALAPPDATA%\Programs\PearOffice`, no admin UAC prompt required unless overridden), adds Start Menu & optional Desktop shortcuts, and registers a standard Windows uninstaller.
 
@@ -105,13 +107,13 @@ cargo run --release
 npm test
 ```
 
-Runs **35 automated tests** covering:
+Runs **38 automated tests** covering:
 
 - Capability map validation & Office alias command search
 - Engine adapter selection/transaction state
 - Safe atomic file writes, recovery drafts, and IPC schema validation
 - DOCX round-trip preservation (styles, italic, colour, tables, images, comments, tracked changes, footnotes, headers)
-- Local host security (CSP, CSRF/Origin checks, Host validation, path traversal blocking, MIME types)
+- Local host security (CSP, CSRF/Origin checks, Host validation, path traversal blocking, MIME types, `/__health`, token-protected `/__shutdown`, image upload validation, unknown template `404`s)
 - Generation & `x2t` conversion of all **18 Write**, **14 Stage**, and **12 Tables** templates (44 total)
 - Design tokens (Light/Dark theme, white page surface preservation)
 
@@ -132,7 +134,7 @@ Runs **35 automated tests** covering:
 | `src/web/` | Write (`index.html`/`app.js`), Stage (`stage.html`/`stage.js`), Tables (`tables.html`/`tables.js`) |
 | `installer/` | Inno Setup 6 Windows installer script (`PearOffice.iss`) |
 | `scripts/` | Engine, converter, sample, and installer build scripts |
-| `tests/` | Automated Node test suite (`35` tests) |
+| `tests/` | Automated Node test suite (`38` tests) |
 | `converter/` | Build patches and stand-ins for omitted `x2t` components |
 | `licenses/` | Third-party licence texts |
 | `vendor/` | Engine and converter sources/builds (ignored by Git) |

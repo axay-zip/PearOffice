@@ -74,3 +74,30 @@ test("serves .mjs files with JavaScript MIME type for ES modules", async () => {
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/javascript/);
 });
+
+test("returns 404 for unknown template IDs instead of silent fallback", async () => {
+  const response = await fetch(`${origin}/documents/from-template?id=does-not-exist`, {
+    method: "POST",
+    headers: { Origin: origin },
+  });
+  assert.equal(response.status, 404);
+});
+
+test("health endpoint identifies pearoffice and shutdown rejects missing token", async () => {
+  const health = await fetch(`${origin}/__health`);
+  assert.equal(health.status, 200);
+  const body = await health.json();
+  assert.equal(body.app, "pearoffice");
+
+  const denied = await fetch(`${origin}/__shutdown`, { method: "POST" });
+  assert.equal(denied.status, 403);
+});
+
+test("upload route rejects unknown document IDs", async () => {
+  const res = await fetch(`${origin}/upload/nonexistent-id`, {
+    method: "POST",
+    body: Buffer.from("not-an-image"),
+    headers: { Origin: origin },
+  });
+  assert.equal(res.status, 404);
+});

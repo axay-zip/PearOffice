@@ -1,5 +1,6 @@
 // ONLYOFFICE sdkjs/cell implementation of OfficeEngineAdapter for Tables (Numbers alternative).
 import { OfficeEngineAdapter } from "/packages/engine-adapter/index.mjs";
+import { tryEngine, verifyEngineMethods } from "./errors.mjs";
 
 const ENGINE_ROOT = "/engine/";
 
@@ -53,7 +54,12 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
     };
     on("asc_onCanUndoChanged", onUndo);
     on("asc_onCanRedoChanged", onRedo);
-    on("asc_onDocumentModifiedChanged", (detail) => this.setModified(Boolean(detail)));
+    on("asc_onDocumentModifiedChanged", (detail) => {
+      const mod = detail === undefined && typeof api.isDocumentModified === "function"
+        ? Boolean(api.isDocumentModified())
+        : Boolean(detail);
+      this.setModified(mod);
+    });
     on("asc_onSelectionMathChanged", (info) => {
       emit("stats", info);
       emit("selection-info", this.getSelectionSnapshot());
@@ -81,6 +87,15 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
     await waitFor(() => api.isLoadFullApi && api._isLoadedModules(), "Starting the spreadsheet editor");
     window.AscCommon.g_font_loader.fontFilesPath = "/fonts/";
     api.SpellCheckApi.checkDictionary = () => false;
+    verifyEngineMethods(api, "Tables", [
+      "openDocument", "Undo", "Redo", "asc_Copy", "asc_Cut", "asc_Paste",
+      "asc_addAutoFilter", "asc_applyAutoFilter", "asc_clearFilter",
+      "asc_getChartData", "asc_addChartSpace", "asc_addTextArt", "asc_addShapeOnSheet",
+      "asc_setCellBold", "asc_setCellItalic", "asc_setCellUnderline", "asc_setCellAlign",
+      "asc_setCellFormat", "asc_setZoom", "asc_getZoom",
+      "asc_EditSelectAll", "asc_sortCells", "asc_mergeCells", "asc_freezePane",
+      "asc_showRows", "SetDocumentModified", "isDocumentModified",
+    ]);
     this.updateSelection({ kind: "cell" });
     this.#started = true;
   }
@@ -123,12 +138,15 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
   }
 
   serialize() {
-    const writer = new window.AscCommonExcel.BinaryFileWriter(this.#api.wb);
+    // BinaryFileWriter expects the data model (wbModel), NOT the view (wb).
+    const model = this.#api?.wbModel;
+    if (!model) throw new Error("Workbook model is not loaded.");
+    const writer = new window.AscCommonExcel.BinaryFileWriter(model);
     return writer.Write(true).slice();
   }
 
   markSaved() {
-    this.#api?.SetUnchangedDocument?.();
+    this.#api?.SetDocumentModified?.(false);
     this.setModified(false);
   }
 
@@ -146,12 +164,13 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
       }
       const sheets = api?.wb?.aWorksheets || [];
       return sheets.map((ws, i) => ({ index: i, name: ws?.getName?.() || `Sheet ${i + 1}`, active: i === 0 }));
-    } catch {
+    } catch (err) {
+      console.error("[Tables] getSheets failed:", err);
       return [{ index: 0, name: "Sheet 1", active: true }];
     }
   }
 
-  selectSheet(index) { try { this.#api?.asc_showWorksheet?.(index); } catch {} }
+  selectSheet(index) { tryEngine(this, "Tables.selectSheet", () => this.#api?.asc_showWorksheet?.(index)); }
   addSheet(name) {
     try {
       const api = this.#api;
@@ -172,16 +191,16 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
       return null;
     }
   }
-  renameSheet(name) { try { if (name) this.#api?.asc_renameWorksheet?.(name); } catch {} }
+  renameSheet(name) { tryEngine(this, "Tables.renameSheet", () => { if (name) this.#api?.asc_renameWorksheet?.(name); }); }
   deleteActiveSheet() {
-    try {
+    tryEngine(this, "Tables.deleteActiveSheet", () => {
       const id = this.#api?.asc_getActiveWorksheetId?.();
       if (id !== undefined) this.#api?.asc_deleteWorksheet?.([id]);
-    } catch {}
+    });
   }
-  copy() { try { this.#api?.asc_Copy?.(); } catch {} }
-  cut() { try { this.#api?.asc_Cut?.(); } catch {} }
-  paste() { try { this.#api?.asc_Paste?.(); } catch {} }
+  copy() { tryEngine(this, "Tables.copy", () => this.#api?.asc_Copy?.()); }
+  cut() { tryEngine(this, "Tables.cut", () => this.#api?.asc_Cut?.()); }
+  paste() { tryEngine(this, "Tables.paste", () => this.#api?.asc_Paste?.()); }
   toggleAutoFilter() {
     try {
       this.#api?.asc_addAutoFilter?.();
@@ -225,11 +244,14 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
         let label = "";
         try {
           label = String(ws._getVisibleCell?.(c, 0)?.getValueForEdit?.(true) ?? model.getRange3?.(0, c, 0, c)?.getText?.() ?? "").trim();
-        } catch {}
+        } catch (err) {
+          console.warn("[Tables] column header read failed:", err);
+        }
         cols.push({ index: c, letter, label: label || `Column ${letter}` });
       }
       return cols;
-    } catch {
+    } catch (err) {
+      console.error("[Tables] getSheetColumns failed:", err);
       return [{ index: 0, letter: "A", label: "Column A" }];
     }
   }
@@ -270,10 +292,15 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
           : "A1";
       let text = cellInfo?.text ?? "";
       if (!text && active && ws?._getVisibleCell) {
-        try { text = ws._getVisibleCell(active.col, active.row)?.getValueForEdit?.(true) ?? ""; } catch {}
+        try {
+          text = ws._getVisibleCell(active.col, active.row)?.getValueForEdit?.(true) ?? "";
+        } catch (err) {
+          console.warn("[Tables] cell text read failed:", err);
+        }
       }
       return { ref, text: String(text), raw: cellInfo };
-    } catch {
+    } catch (err) {
+      console.warn("[Tables] getSelectionSnapshot failed:", err);
       return { ref: "A1", text: "", raw: info };
     }
   }
@@ -341,9 +368,7 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
     }
   }
   clearSelection() {
-    try {
-      this.#api?.asc_cleanSelection?.();
-    } catch {}
+    tryEngine(this, "Tables.clearSelection", () => this.#api?.asc_cleanSelection?.());
   }
   setCellValue(value) {
     try {
@@ -377,7 +402,9 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
     try {
       const raw = this.#api?.asc_getFormulasInfo?.();
       if (Array.isArray(raw) && raw.length) return raw;
-    } catch {}
+    } catch (err) {
+      console.warn("[Tables] getFormulasCatalog failed:", err);
+    }
     return [];
   }
   applyQuickFilter({ colIndex = 0, operator = "contains", value = "", hasHeader = true }) {
@@ -410,7 +437,9 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
         let rawText = "";
         try {
           rawText = String(ws._getVisibleCell?.(colIndex, r)?.getValueForEdit?.(true) ?? model.getRange3?.(r, colIndex, r, colIndex)?.getText?.() ?? "").trim();
-        } catch {}
+        } catch (err) {
+          console.warn("[Tables] filter cell read failed:", err);
+        }
         const low = rawText.toLowerCase();
         const cellNum = Number(rawText.replace(/[$,%\s,]/g, ""));
         let match = true;
@@ -559,6 +588,13 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
   }
   applyNativeAutoFilter(filterObj) {
     try {
+      const filtersType = window.Asc?.c_oAscAutoFilterTypes?.Filters ?? 4;
+      const inner = filterObj?.asc_getFilterObj?.() ?? filterObj?.filter;
+      // Columns with no prior filter arrive with type = None (5); FilterColumn.createFilter ignores None.
+      if (inner) {
+        if (typeof inner.asc_setType === "function") inner.asc_setType(filtersType);
+        else inner.type = filtersType;
+      }
       this.#api?.asc_applyAutoFilter?.(filterObj);
       this.#api?.wb?.getWorksheet?.()?.draw?.();
     } catch (err) {
@@ -576,14 +612,13 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
   isEditingCell() {
     try {
       return Boolean(this.#api?.asc_getCellEditMode?.());
-    } catch {
+    } catch (err) {
+      console.warn("[Tables] isEditingCell check failed:", err);
       return false;
     }
   }
   enableKeys() {
-    try {
-      this.#api?.asc_enableKeyEvents?.(true);
-    } catch {}
+    tryEngine(this, "Tables.enableKeys", () => this.#api?.asc_enableKeyEvents?.(true));
   }
   clearContents() {
     try {
@@ -632,15 +667,15 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
       console.error("[Tables] setDataFormat failed:", err);
     }
   }
-  insertCells() { try { this.#api?.asc_insertCells?.(); } catch {} }
-  deleteCells() { try { this.#api?.asc_deleteCells?.(); } catch {} }
-  onContextMenuShow() { try { this.#api?.asc_OnShowContextMenu?.(); } catch {} }
-  onContextMenuHide() { try { this.#api?.asc_OnHideContextMenu?.(); } catch {} }
+  insertCells() { tryEngine(this, "Tables.insertCells", () => this.#api?.asc_insertCells?.()); }
+  deleteCells() { tryEngine(this, "Tables.deleteCells", () => this.#api?.asc_deleteCells?.()); }
+  onContextMenuShow() { tryEngine(this, "Tables.ctxShow", () => this.#api?.asc_OnShowContextMenu?.()); }
+  onContextMenuHide() { tryEngine(this, "Tables.ctxHide", () => this.#api?.asc_OnHideContextMenu?.()); }
 
-  setDisplayGridlines(value) { try { this.#api?.asc_setDisplayGridlines?.(Boolean(value)); } catch {} }
-  setDisplayHeadings(value) { try { this.#api?.asc_setDisplayHeadings?.(Boolean(value)); } catch {} }
-  setShowFormulas(value) { try { this.#api?.asc_setShowFormulas?.(Boolean(value)); } catch {} }
-  setShowZeros(value) { try { this.#api?.asc_setShowZeros?.(Boolean(value)); } catch {} }
+  setDisplayGridlines(value) { tryEngine(this, "Tables.gridlines", () => this.#api?.asc_setDisplayGridlines?.(Boolean(value))); }
+  setDisplayHeadings(value) { tryEngine(this, "Tables.headings", () => this.#api?.asc_setDisplayHeadings?.(Boolean(value))); }
+  setShowFormulas(value) { tryEngine(this, "Tables.showFormulas", () => this.#api?.asc_setShowFormulas?.(Boolean(value))); }
+  setShowZeros(value) { tryEngine(this, "Tables.showZeros", () => this.#api?.asc_setShowZeros?.(Boolean(value))); }
   sortSelection() { this.sortColumn(undefined, "asc", true); }
   setZoom(scale) {
     try {

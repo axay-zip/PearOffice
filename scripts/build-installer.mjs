@@ -2,7 +2,7 @@
 // Stages the release Tauri binary, Node.js runtime, server, UI, packages,
 // fflate, licences, sdkjs (word/slide/cell/common), and x2t.exe into dist/stage/.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -72,6 +72,19 @@ copy(join(root, "licenses"), join(stageDir, "licenses"));
 copy(join(root, "LICENSE"), join(stageDir, "LICENSE"));
 copy(join(root, "THIRD-PARTY-NOTICES.md"), join(stageDir, "THIRD-PARTY-NOTICES.md"));
 copy(join(root, "README.md"), join(stageDir, "README.md"));
+// Combined MIT + ONLYOFFICE AGPLv3 notice for the installer licence screen.
+const combinedLicense =
+  "PEAROFFICE LICENCE NOTICE\n" +
+  "=========================\n\n" +
+  "PearOffice's own code is licensed under the MIT licence below.\n" +
+  "The bundled ONLYOFFICE sdkjs engine and x2t converter are licensed under the\n" +
+  "GNU Affero General Public License v3 with additional terms (also below).\n" +
+  "When distributed together, AGPLv3 applies to the combined work.\n\n" +
+  "--- MIT LICENSE (PearOffice) ---\n\n" +
+  readFileSync(join(root, "LICENSE"), "utf8") +
+  "\n\n--- GNU AGPLv3 + ADDITIONAL TERMS (ONLYOFFICE) ---\n\n" +
+  readFileSync(join(root, "licenses", "ONLYOFFICE-sdkjs-LICENSE.txt"), "utf8");
+writeFileSync(join(stageDir, "LICENSE-COMBINED.txt"), combinedLicense, "utf8");
 
 // Offline ONLYOFFICE engine (word, slide, cell, common only — omit unused pdf bundle)
 const sdkDst = join(stageDir, "vendor", "sdkjs", "deploy", "sdkjs");

@@ -1,12 +1,15 @@
 // PearOffice Tauri v2 native shell (Windows WebView2, zero Electron).
-// Ensures the local offline loopback host is running cleanly and shuts it down on exit.
+// Spawns an isolated local loopback host on a free port with a one-time shutdown
+// token, navigates the main window to it, and shuts down cleanly so temp files are removed.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
-use std::process::{Child, Command};
+use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tauri::Manager;
 
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
@@ -14,25 +17,44 @@ use std::os::windows::process::CommandExt;
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-struct ServerGuard(Mutex<Option<Child>>);
+struct ServerState {
+    child: Option<Child>,
+    port: u16,
+    token: String,
+}
+
+struct ServerGuard(Mutex<ServerState>);
 
 impl Drop for ServerGuard {
     fn drop(&mut self) {
         if let Ok(mut guard) = self.0.lock() {
-            if let Some(mut child) = guard.take() {
+            // Request graceful shutdown so the server cleans up its temp document folders.
+            if guard.port > 0 && !guard.token.is_empty() {
+                let addr = format!("127.0.0.1:{}", guard.port);
+                if let Ok(mut stream) =
+                    TcpStream::connect_timeout(&addr.parse().unwrap(), Duration::from_millis(500))
+                {
+                    let _ = stream.set_write_timeout(Some(Duration::from_millis(500)));
+                    let req = format!(
+                        "POST /__shutdown HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-PearOffice-Token: {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                        guard.port, guard.token
+                    );
+                    let _ = stream.write_all(req.as_bytes());
+                    let _ = stream.flush();
+                }
+            }
+            if let Some(mut child) = guard.child.take() {
+                for _ in 0..20 {
+                    if let Ok(Some(_)) = child.try_wait() {
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
                 let _ = child.kill();
                 let _ = child.wait();
             }
         }
     }
-}
-
-fn port_ready() -> bool {
-    TcpStream::connect_timeout(
-        &"127.0.0.1:4870".parse().unwrap(),
-        Duration::from_millis(150),
-    )
-    .is_ok()
 }
 
 fn find_app_root() -> Option<PathBuf> {
@@ -66,15 +88,32 @@ fn find_node_exe(root: &PathBuf) -> PathBuf {
     PathBuf::from("node")
 }
 
-fn ensure_local_host() -> Option<Child> {
-    if port_ready() {
-        return None;
-    }
-    let root = find_app_root()?;
+fn make_token() -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!("{:x}-{:x}", std::process::id(), nanos)
+}
+
+fn start_local_host() -> ServerState {
+    let token = make_token();
+    let Some(root) = find_app_root() else {
+        return ServerState {
+            child: None,
+            port: 0,
+            token,
+        };
+    };
+
     let node_bin = find_node_exe(&root);
     let mut cmd = Command::new(node_bin);
     cmd.arg(root.join("src").join("server").join("index.mjs"))
-        .current_dir(&root);
+        .current_dir(&root)
+        .env("PORT", "0")
+        .env("PEAROFFICE_SHUTDOWN_TOKEN", &token)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
 
     let bundled_x2t = root.join("vendor").join("converter").join("x2t.exe");
     if std::env::var_os("X2T_PATH").is_none() && bundled_x2t.exists() {
@@ -84,24 +123,55 @@ fn ensure_local_host() -> Option<Child> {
     #[cfg(target_os = "windows")]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
-    let child = cmd.spawn().ok()?;
+    let Ok(mut child) = cmd.spawn() else {
+        return ServerState {
+            child: None,
+            port: 0,
+            token,
+        };
+    };
 
-    let deadline = Instant::now() + Duration::from_secs(15);
-    while Instant::now() < deadline {
-        if port_ready() {
-            break;
+    let mut port = 0u16;
+    if let Some(stdout) = child.stdout.take() {
+        let reader = BufReader::new(stdout);
+        for line in reader.lines().flatten() {
+            if let Some(rest) = line.strip_prefix("Ready at http://127.0.0.1:") {
+                if let Some(port_str) = rest.split_whitespace().next() {
+                    if let Ok(parsed) = port_str.parse::<u16>() {
+                        port = parsed;
+                        break;
+                    }
+                }
+            }
         }
-        std::thread::sleep(Duration::from_millis(100));
     }
-    Some(child)
+
+    ServerState {
+        child: Some(child),
+        port,
+        token,
+    }
 }
 
 fn main() {
-    let child = ensure_local_host();
-    let guard = ServerGuard(Mutex::new(child));
+    let state = start_local_host();
+    let url_str = if state.port > 0 {
+        format!("http://127.0.0.1:{}", state.port)
+    } else {
+        "http://127.0.0.1:4870".to_string()
+    };
+    let guard = ServerGuard(Mutex::new(state));
 
     tauri::Builder::default()
         .manage(guard)
+        .setup(move |app| {
+            if let Some(window) = app.get_webview_window("main") {
+                if let Ok(url) = url_str.parse() {
+                    let _ = window.navigate(url);
+                }
+            }
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("failed to run PearOffice Tauri shell");
 }

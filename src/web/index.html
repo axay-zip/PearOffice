@@ -194,11 +194,6 @@
                   </select>
                 </div>
                 <div class="control-row">
-                  <span class="control-label">Before / After</span>
-                  <input id="space-before" class="number-input" type="number" min="0" max="72" value="0" aria-label="Space before in points" />
-                  <input id="space-after" class="number-input" type="number" min="0" max="72" value="6" aria-label="Space after in points" />
-                </div>
-                <div class="control-row">
                   <span class="control-label">Bullets</span>
                   <div class="format-group" role="group" aria-label="Lists">
                     <button id="list-bullet" class="format-btn" type="button" aria-label="Bulleted list" title="Bulleted List" disabled><span data-icon="bulletList" data-icon-size="14"></span></button>
@@ -209,13 +204,10 @@
               <section class="inspector-section">
                 <h3 class="section-label">Character</h3>
                 <div class="control-row">
-                  <span class="control-label">Highlight</span>
-                  <input id="highlight-color" class="color-swatch-input" type="color" value="#fff59d" aria-label="Highlight colour" />
+                  <span class="control-label">Case</span>
                   <select id="capitalization" class="select-input" aria-label="Capitalization">
-                    <option value="none">None</option>
+                    <option value="none">Normal</option>
                     <option value="upper">ALL CAPS</option>
-                    <option value="lower">lowercase</option>
-                    <option value="title">Title Case</option>
                   </select>
                 </div>
               </section>
@@ -224,17 +216,6 @@
             <!-- LAYOUT TAB -->
             <div data-format-pane="layout" hidden>
               <section class="inspector-section">
-                <h3 class="section-label">Columns</h3>
-                <div class="control-row">
-                  <span class="control-label">Count</span>
-                  <select id="columns-select" class="select-input" aria-label="Column count">
-                    <option value="1">1 Column</option>
-                    <option value="2">2 Columns</option>
-                    <option value="3">3 Columns</option>
-                  </select>
-                </div>
-              </section>
-              <section class="inspector-section">
                 <h3 class="section-label">Indents</h3>
                 <div class="control-row">
                   <div class="format-group" role="group" aria-label="Paragraph indent">
@@ -242,19 +223,6 @@
                     <button id="indent-more" class="format-btn" type="button" aria-label="Increase indent" title="Increase Indent" disabled><span data-icon="indentMore" data-icon-size="14"></span></button>
                   </div>
                 </div>
-                <div class="margin-grid" style="margin-top:8px;">
-                  <label class="margin-field">First Line (pt)<input class="number-input" type="number" min="0" max="144" value="0" /></label>
-                  <label class="margin-field">Left (pt)<input class="number-input" type="number" min="0" max="144" value="0" /></label>
-                </div>
-              </section>
-              <section class="inspector-section">
-                <h3 class="section-label">Borders &amp; Rules</h3>
-                <select class="select-input" style="width:100%;" aria-label="Paragraph border">
-                  <option value="none">None</option>
-                  <option value="bottom">Bottom Line</option>
-                  <option value="top">Top Line</option>
-                  <option value="box">Full Border</option>
-                </select>
               </section>
               <section class="inspector-section">
                 <h3 class="section-label">Page Flow</h3>
@@ -267,16 +235,8 @@
             <!-- MORE TAB -->
             <div data-format-pane="more" hidden>
               <section class="inspector-section">
-                <h3 class="section-label">Pagination &amp; Breaks</h3>
-                <label class="check-row"><input type="checkbox" /> Keep lines together</label>
-                <label class="check-row"><input type="checkbox" /> Keep with next paragraph</label>
-                <label class="check-row"><input type="checkbox" checked /> Prevent widow &amp; orphan lines</label>
-                <label class="check-row"><input type="checkbox" /> Page break before</label>
-              </section>
-              <section class="inspector-section">
-                <h3 class="section-label">Hyphenation &amp; Language</h3>
-                <label class="check-row"><input type="checkbox" /> Auto hyphenation</label>
-                <div class="control-row" style="margin-top:8px;">
+                <h3 class="section-label">Language</h3>
+                <div class="control-row">
                   <span class="control-label">Language</span>
                   <select class="select-input" aria-label="Document language">
                     <option value="en-US">English (US)</option>
@@ -299,33 +259,12 @@
         <div id="inspector-document-panel" hidden>
           <div class="inspector-scroll">
             <section class="inspector-section">
-              <h3 class="section-label">Paper &amp; Orientation</h3>
-              <div class="control-row">
-                <select id="paper-size" class="select-input" aria-label="Paper size">
-                  <option value="letter">US Letter (8.5 × 11 in)</option>
-                  <option value="a4">A4 (210 × 297 mm)</option>
-                  <option value="legal">US Legal (8.5 × 14 in)</option>
-                </select>
-              </div>
+              <h3 class="section-label">Orientation</h3>
               <div class="control-row">
                 <div class="format-group" role="group" aria-label="Page orientation">
                   <button class="format-btn" type="button" data-orient="portrait" aria-pressed="true">Portrait</button>
                   <button class="format-btn" type="button" data-orient="landscape" aria-pressed="false">Landscape</button>
                 </div>
-              </div>
-            </section>
-            <section class="inspector-section">
-              <h3 class="section-label">Header &amp; Footer</h3>
-              <label class="check-row"><input id="doc-header-toggle" type="checkbox" checked /> Header</label>
-              <label class="check-row"><input id="doc-footer-toggle" type="checkbox" checked /> Footer</label>
-            </section>
-            <section class="inspector-section">
-              <h3 class="section-label">Document Margins (in)</h3>
-              <div class="margin-grid">
-                <label class="margin-field">Top<input class="number-input" type="number" step="0.1" min="0" value="0.75" /></label>
-                <label class="margin-field">Bottom<input class="number-input" type="number" step="0.1" min="0" value="0.75" /></label>
-                <label class="margin-field">Left<input class="number-input" type="number" step="0.1" min="0" value="0.75" /></label>
-                <label class="margin-field">Right<input class="number-input" type="number" step="0.1" min="0" value="0.75" /></label>
               </div>
             </section>
             <section class="inspector-section">

@@ -9,12 +9,12 @@
   "app": {
     "windows": [
       {
-        "title": "PearOffice Write",
+        "title": "PearOffice",
         "width": 1320,
         "height": 840,
         "minWidth": 820,
         "minHeight": 540,
-        "url": "http://127.0.0.1:4870",
+        "url": "about:blank",
         "resizable": true,
         "fullscreen": false
       }
