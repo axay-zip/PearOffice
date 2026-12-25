@@ -125,10 +125,14 @@
         <div id="a11y-mirror" class="sr-only" aria-live="polite" aria-atomic="true"></div>
       </main>
 
+      <!-- Bottom Status Bar -->
+      <footer id="status-bar" class="status-bar" aria-label="Document status">Ready</footer>
+
       <!-- Right Contextual Inspector -->
       <aside id="inspector" class="inspector" aria-label="Inspector" hidden>
         <!-- Format Panel -->
         <div id="inspector-format-panel">
+          <div class="inspector-heading">Format</div>
           <div class="inspector-tabs">
             <div class="segmented" role="tablist" aria-label="Format tabs">
               <button type="button" role="tab" aria-selected="true" data-format-tab="style">Style</button>
@@ -257,6 +261,7 @@
 
         <!-- Document Panel -->
         <div id="inspector-document-panel" hidden>
+          <div class="inspector-heading">Document</div>
           <div class="inspector-scroll">
             <section class="inspector-section">
               <h3 class="section-label">Orientation</h3>

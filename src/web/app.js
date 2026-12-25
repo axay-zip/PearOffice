@@ -118,10 +118,13 @@ function closePopovers() {
 }
 
 function renderNavigator() {
+  const pageCount = engine.getPageCount();
+  const statusBar = $("status-bar");
+  if (statusBar) statusBar.textContent = `Page 1 of ${pageCount}`;
   const body = $("nav-body");
   body.innerHTML = "";
   if (activeNavTab === "pages") {
-    const count = engine.getPageCount();
+    const count = pageCount;
     for (let i = 1; i <= count; i += 1) {
       const thumb = document.createElement("div");
       thumb.className = `page-thumb${i === 1 ? " active" : ""}`;

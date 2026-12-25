@@ -39,10 +39,27 @@
         </div>
 
         <div class="toolbar-center">
+          <button id="add-table" class="tool-btn" type="button" disabled title="Insert Table">
+            <span data-icon="table" data-icon-size="16"></span>
+            <span class="tool-label">Table</span>
+          </button>
+          <button id="add-chart" class="tool-btn" type="button" disabled title="Insert Chart">
+            <span data-icon="chart" data-icon-size="16"></span>
+            <span class="tool-label">Chart</span>
+          </button>
           <button id="add-text" class="tool-btn" type="button" disabled title="Add Text Box">
             <span data-icon="textBox" data-icon-size="16"></span>
             <span class="tool-label">Text</span>
           </button>
+          <button id="add-shape" class="tool-btn" type="button" disabled title="Insert Shape">
+            <span data-icon="shape" data-icon-size="16"></span>
+            <span class="tool-label">Shape</span>
+          </button>
+          <button id="add-media" class="tool-btn" type="button" disabled title="Insert Image / Media">
+            <span data-icon="media" data-icon-size="16"></span>
+            <span class="tool-label">Media</span>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
           <button id="open" class="tool-btn" type="button" title="Open PPTX">
             <span data-icon="open" data-icon-size="16"></span>
             <span class="tool-label">Open</span>
@@ -87,9 +104,12 @@
         <div id="light-table" class="light-table" hidden></div>
       </main>
 
+      <footer id="status-bar" class="status-bar" aria-label="Presentation status">Ready</footer>
+
       <aside id="inspector" class="inspector" aria-label="Inspector" hidden>
         <!-- Format panel -->
         <div id="stage-panel-format" class="inspector-scroll">
+          <div class="inspector-heading" style="padding-top:0;">Format</div>
           <section class="inspector-section">
             <h3 class="section-label">Background</h3>
             <div class="bg-swatch-row">
@@ -112,6 +132,7 @@
 
         <!-- Animate panel -->
         <div id="stage-panel-animate" class="inspector-scroll" hidden>
+          <div class="inspector-heading" style="padding-top:0;">Animate</div>
           <section class="inspector-section">
             <h3 class="section-label">Transition</h3>
             <div class="transition-grid">
@@ -135,6 +156,7 @@
 
         <!-- Document panel -->
         <div id="stage-panel-document" class="inspector-scroll" hidden>
+          <div class="inspector-heading" style="padding-top:0;">Document</div>
           <section class="inspector-section">
             <h3 class="section-label">Appearance</h3>
             <div class="control-row">

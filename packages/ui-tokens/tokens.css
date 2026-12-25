@@ -21,24 +21,24 @@
   --on-accent: #ffffff;
 
   /* Surfaces — Dark mode changes chrome only, never the document page */
-  --workspace: light-dark(#ececef, #18181b);
-  --toolbar-bg: light-dark(rgba(248, 248, 250, 0.78), rgba(34, 34, 38, 0.78));
-  --panel: light-dark(rgba(245, 245, 247, 0.90), rgba(34, 34, 38, 0.90));
-  --panel-elevated: light-dark(rgba(255, 255, 255, 0.88), rgba(44, 44, 49, 0.88));
-  --panel-subtle: light-dark(rgba(235, 235, 239, 0.74), rgba(29, 29, 33, 0.74));
+  --workspace: light-dark(#e9edf3, #17181c);
+  --toolbar-bg: light-dark(rgba(249, 250, 252, 0.84), rgba(30, 31, 36, 0.84));
+  --panel: light-dark(rgba(247, 248, 251, 0.94), rgba(32, 33, 38, 0.94));
+  --panel-elevated: light-dark(rgba(255, 255, 255, 0.94), rgba(42, 43, 49, 0.94));
+  --panel-subtle: light-dark(rgba(236, 240, 246, 0.86), rgba(27, 28, 33, 0.86));
   --page-surface: #ffffff;
-  --specular-top: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.08));
-  --control: light-dark(#ffffff, #343439);
-  --control-hover: light-dark(#f0f0f3, #3f3f45);
-  --control-active: light-dark(#e4e4e9, #494950);
-  --control-disabled: light-dark(#f3f3f5, #2a2a2e);
+  --specular-top: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.08));
+  --control: light-dark(#ffffff, #34353c);
+  --control-hover: light-dark(#eff2f7, #3f4048);
+  --control-active: light-dark(#e3e7ef, #494b54);
+  --control-disabled: light-dark(#f2f4f8, #2a2b30);
 
   /* Ink & borders */
   --text: light-dark(#1d1d1f, #f2f2f4);
-  --text-secondary: light-dark(#5f6066, #a6a6ad);
-  --text-tertiary: light-dark(#86878e, #787880);
-  --hairline: light-dark(#d8d8dd, #3a3a40);
-  --hairline-strong: light-dark(#c6c6cd, #4b4b52);
+  --text-secondary: light-dark(#5b606b, #a6a9b3);
+  --text-tertiary: light-dark(#868b96, #787b85);
+  --hairline: light-dark(#d8dce4, #3a3c44);
+  --hairline-strong: light-dark(#c3c9d4, #4b4e58);
 
   /* Semantic status */
   --danger: light-dark(#c9352b, #ff6961);
@@ -64,15 +64,15 @@
   --space-8: 32px;
 
   /* Corner radii */
-  --radius-sm: 4px;
-  --radius-control: 6px;
-  --radius-popover: 10px;
-  --radius-dialog: 12px;
+  --radius-sm: 5px;
+  --radius-control: 7px;
+  --radius-popover: 12px;
+  --radius-dialog: 14px;
   --radius-pill: 999px;
 
   /* Elevation — popovers, dialogs and the page/slide only */
-  --shadow-page: light-dark(0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 28px rgba(0, 0, 0, 0.35)),
-    light-dark(0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.28));
+  --shadow-page: light-dark(0 1px 4px rgba(15, 23, 42, 0.06), 0 8px 28px rgba(0, 0, 0, 0.38)),
+    light-dark(0 10px 30px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(0, 0, 0, 0.30));
   --shadow-popover: light-dark(0 4px 20px rgba(0, 0, 0, 0.12), 0 6px 24px rgba(0, 0, 0, 0.48)),
     0 0 0 1px var(--hairline);
   --shadow-dialog: light-dark(0 16px 48px rgba(0, 0, 0, 0.18), 0 20px 56px rgba(0, 0, 0, 0.62)),

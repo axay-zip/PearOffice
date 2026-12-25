@@ -18,10 +18,27 @@ html, body {
 .app-shell {
   height: 100vh;
   display: grid;
-  grid-template: var(--toolbar-height) minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  grid-template: var(--toolbar-height) minmax(0, 1fr) 26px / auto minmax(0, 1fr) auto;
   grid-template-areas:
     "toolbar toolbar toolbar"
-    "navigator workspace inspector";
+    "navigator workspace inspector"
+    "status status inspector";
+}
+
+.status-bar {
+  grid-area: status;
+  position: relative;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--hairline);
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
 }
 
 /* ---------- Toolbar ---------- */
@@ -317,12 +334,50 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   overflow: hidden;
 }
 
+.inspector-heading {
+  padding: 11px 16px 2px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
 .inspector-tabs {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  padding: var(--space-2) var(--space-3);
+  padding: 6px 12px 0;
   border-bottom: 1px solid var(--hairline);
+}
+
+/* Calm underline tab bar matching the reference prototype */
+.inspector-tabs .segmented {
+  background: transparent;
+  padding: 0;
+  gap: 2px;
+  border-radius: 0;
+}
+.inspector-tabs .segmented button {
+  height: 30px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 12px;
+  box-shadow: none;
+  background: transparent;
+  transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+.inspector-tabs .segmented button:hover {
+  color: var(--text);
+}
+.inspector-tabs .segmented button[aria-selected="true"] {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+  box-shadow: none;
 }
 
 .inspector-scroll {
@@ -429,8 +484,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .format-btn:last-child { border-right: 0; }
 .format-btn:hover:enabled { background: var(--control-hover); }
 .format-btn[aria-pressed="true"]:enabled {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
 }
 .format-btn:disabled { opacity: 0.4; cursor: default; }
 
@@ -1098,6 +1154,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .formula-bar,
   .sheet-tabs-bar,
   .stats-strip,
+  .status-bar,
   .find-bar,
   .status-toast,
   .ctx-menu,

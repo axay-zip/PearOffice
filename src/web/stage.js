@@ -63,10 +63,14 @@ async function withStatus(message, work) {
 
 function enableControls(enabled) {
   const ids = [
-    "toggle-navigator", "toggle-light-table", "add-slide", "add-text",
+    "toggle-navigator", "toggle-light-table", "add-slide",
+    "add-table", "add-chart", "add-text", "add-shape", "add-media",
     "play-btn", "save", "panel-format", "panel-animate", "panel-document",
   ];
-  for (const id of ids) $(id).disabled = !enabled;
+  for (const id of ids) {
+    const el = $(id);
+    if (el) el.disabled = !enabled;
+  }
 }
 
 function setPanel(panel) {
@@ -90,6 +94,8 @@ function renderSlides() {
   const count = engine.getSlideCount();
   const active = engine.activeSlide;
   $("slide-count-label").textContent = String(count);
+  const statusBar = $("status-bar");
+  if (statusBar) statusBar.textContent = `Slide ${Math.min(active + 1, count)} of ${count}`;
 
   const list = $("slide-list");
   list.innerHTML = "";
@@ -250,6 +256,8 @@ async function openCurrentPresentation() {
     // Let ONLYOFFICE's live rendered thumbnail strip serve as the single clean slide navigator.
     $("navigator").hidden = true;
     $("toggle-navigator").setAttribute("aria-pressed", "false");
+    requestAnimationFrame(() => engine.resize());
+    setTimeout(() => engine.resize(), 150);
     renderSlides();
   });
 }
@@ -298,7 +306,11 @@ $("chooser-about").addEventListener("click", () => $("about-dialog").showModal()
 $("add-slide").addEventListener("click", () => { engine.addSlide(); renderSlides(); });
 $("dup-slide").addEventListener("click", () => { engine.duplicateSlide(); renderSlides(); });
 $("del-slide").addEventListener("click", () => { engine.deleteSlide(); renderSlides(); });
+$("add-table")?.addEventListener("click", () => engine.insertTable(3, 3));
+$("add-chart")?.addEventListener("click", () => engine.insertChart());
 $("add-text").addEventListener("click", () => engine.addTextBox());
+$("add-shape")?.addEventListener("click", () => engine.insertShape("rect"));
+$("add-media")?.addEventListener("click", () => engine.insertImage());
 $("undo").addEventListener("click", () => engine.undo());
 $("redo").addEventListener("click", () => engine.redo());
 $("play-btn").addEventListener("click", startPresenterView);

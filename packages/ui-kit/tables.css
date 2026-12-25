@@ -26,10 +26,10 @@
 }
 .formula-ref {
   width: 78px;
-  height: 24px;
+  height: 25px;
   padding: 0 8px;
   border: 1px solid var(--hairline);
-  border-radius: 5px;
+  border-radius: 7px;
   background: var(--control);
   color: var(--text);
   font: 600 12px/1 var(--font-ui);
@@ -37,24 +37,24 @@
   text-align: center;
 }
 .formula-fx-btn {
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--hairline);
-  border-radius: 5px;
-  background: var(--control);
+  height: 25px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--hairline));
+  border-radius: 7px;
+  background: var(--accent-soft);
   color: var(--accent);
   font: italic 700 12px/1 Georgia, serif;
   cursor: pointer;
 }
-.formula-fx-btn:hover:enabled { background: var(--accent-soft); border-color: var(--accent); }
+.formula-fx-btn:hover:enabled { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: var(--accent); }
 .formula-fx-btn:disabled { opacity: 0.45; cursor: default; }
 .formula-input {
   flex: 1;
   min-width: 0;
-  height: 24px;
-  padding: 0 8px;
+  height: 25px;
+  padding: 0 10px;
   border: 1px solid var(--hairline);
-  border-radius: 5px;
+  border-radius: 7px;
   background: var(--control);
   color: var(--text);
   font: 12px/1 var(--font-ui);
@@ -262,22 +262,25 @@
 }
 
 .sheet-tab {
-  height: 26px;
+  height: 28px;
   padding: 0 14px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
   background: transparent;
   color: var(--text-secondary);
   font: 500 12px/1 var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
 }
-.sheet-tab:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.sheet-tab:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
 .sheet-tab[aria-selected="true"] {
   background: var(--control);
   border-color: var(--hairline);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 .stats-strip {
