@@ -177,13 +177,19 @@ function renderFnBrowser() {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "fn-row";
-    row.innerHTML = `
-      <div class="fn-row-top">
-        <span class="fn-name">${fn.name}</span>
-        <span class="fn-syntax">${fn.syntax}</span>
-      </div>
-      <span class="fn-desc">${fn.desc}</span>
-    `;
+    const top = document.createElement("div");
+    top.className = "fn-row-top";
+    const nameEl = document.createElement("span");
+    nameEl.className = "fn-name";
+    nameEl.textContent = fn.name;
+    const syntaxEl = document.createElement("span");
+    syntaxEl.className = "fn-syntax";
+    syntaxEl.textContent = fn.syntax;
+    top.append(nameEl, syntaxEl);
+    const descEl = document.createElement("span");
+    descEl.className = "fn-desc";
+    descEl.textContent = fn.desc;
+    row.append(top, descEl);
     row.addEventListener("click", () => {
       $("fn-dialog").close();
       $("formula-input").value = `=${fn.name}(`;

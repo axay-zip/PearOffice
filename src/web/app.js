@@ -275,7 +275,12 @@ function renderPaletteResults(query) {
     btn.className = "palette-item";
     btn.role = "option";
     btn.setAttribute("aria-selected", String(i === 0));
-    btn.innerHTML = `<span>${cmd.label}</span><span class="palette-meta">${cmd.shortcut || ""}</span>`;
+    const labelEl = document.createElement("span");
+    labelEl.textContent = cmd.label;
+    const metaEl = document.createElement("span");
+    metaEl.className = "palette-meta";
+    metaEl.textContent = cmd.shortcut || "";
+    btn.append(labelEl, metaEl);
     btn.addEventListener("click", () => {
       $("palette-dialog").close();
       runCommand(cmd.engineCommand);

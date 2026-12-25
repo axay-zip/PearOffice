@@ -1,5 +1,5 @@
 // Local HTTP host. Listens on loopback only and never contacts another machine.
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -91,7 +91,9 @@ const SECURITY_HEADERS = {
     "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; " +
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
   "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
   "Cross-Origin-Resource-Policy": "same-origin",
 };
 
@@ -268,7 +270,13 @@ export async function createApp(config) {
     if (request.headers.host !== `127.0.0.1:${port}`) throw new HttpError(403, "Forbidden");
     const isWrite = request.method !== "GET";
     const url = new URL(request.url, origin);
-    const parts = decodeURIComponent(url.pathname).split("/").filter(Boolean);
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(url.pathname);
+    } catch {
+      throw new HttpError(400, "Malformed URL");
+    }
+    const parts = decodedPath.split("/").filter(Boolean);
     const [area, id, action, item] = parts;
 
     // Health and clean shutdown endpoints for the native desktop shell.
@@ -276,7 +284,9 @@ export async function createApp(config) {
       return send(response, 200, JSON.stringify({ app: "pearoffice", version: APP_VERSION, pid: process.pid, open: documents.size }), TYPES[".json"]);
     }
     if (area === "__shutdown" && request.method === "POST") {
-      if (!config.shutdownToken || request.headers["x-pearoffice-token"] !== config.shutdownToken) {
+      const provided = Buffer.from(String(request.headers["x-pearoffice-token"] || ""));
+      const expected = Buffer.from(String(config.shutdownToken || ""));
+      if (!expected.length || provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
         throw new HttpError(403, "Forbidden");
       }
       send(response, 200, JSON.stringify({ ok: true }), TYPES[".json"]);

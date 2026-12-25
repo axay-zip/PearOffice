@@ -89,11 +89,30 @@ fn find_node_exe(root: &PathBuf) -> PathBuf {
 }
 
 fn make_token() -> String {
+    let mut bytes = [0u8; 32];
+    #[cfg(target_os = "windows")]
+    {
+        #[link(name = "bcrypt")]
+        extern "system" {
+            fn BCryptGenRandom(
+                alg: *mut core::ffi::c_void,
+                buf: *mut u8,
+                len: u32,
+                flags: u32,
+            ) -> i32;
+        }
+        // BCRYPT_USE_SYSTEM_PREFERRED_RNG = 0x0000_0002
+        let status = unsafe { BCryptGenRandom(core::ptr::null_mut(), bytes.as_mut_ptr(), 32, 2) };
+        if status == 0 {
+            return bytes.iter().map(|b| format!("{b:02x}")).collect();
+        }
+    }
+    // Fallback mixes PID, stack address, and high-resolution timestamp.
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    format!("{:x}-{:x}", std::process::id(), nanos)
+    format!("{:x}-{:x}-{:p}", std::process::id(), nanos, &bytes)
 }
 
 fn start_local_host() -> ServerState {

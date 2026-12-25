@@ -299,6 +299,35 @@
 }
 .stats-strip strong { color: var(--text); font-weight: 600; margin-left: 4px; }
 
+@media (max-width: 960px) {
+  .tables-shell {
+    grid-template: var(--toolbar-height) 36px 34px minmax(0, 1fr) 28px / minmax(0, 1fr);
+    grid-template-areas:
+      "toolbar"
+      "sheets"
+      "formula"
+      "workspace"
+      "stats";
+  }
+  .tables-shell .inspector {
+    position: fixed;
+    top: var(--toolbar-height);
+    bottom: 28px;
+    right: 0;
+    z-index: 950;
+    background: var(--panel-elevated);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    box-shadow: var(--shadow-dialog);
+  }
+  .stats-strip {
+    gap: 12px;
+    padding: 0 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
 /* Template card spreadsheet preview */
 .sheet-preview {
   width: 100%;
