@@ -10,8 +10,8 @@ import {
   listRecoveryDrafts,
   removeRecoveryDraft,
   writeRecoveryDraft,
-} from "../apps/desktop/file-safety.mjs";
-import { IPC_CHANNELS, validateIpcPayload } from "../apps/desktop/ipc-schema.mjs";
+} from "../packages/file-safety/file-safety.mjs";
+import { IPC_CHANNELS, validateIpcPayload } from "../packages/file-safety/ipc-schema.mjs";
 
 test("atomicWriteFile writes verified bytes and detects external edits", async () => {
   const dir = await mkdtemp(join(tmpdir(), "pearoffice-safety-"));

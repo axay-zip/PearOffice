@@ -1,5 +1,6 @@
 // Local HTTP host. Listens on loopback only and never contacts another machine.
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -16,6 +17,14 @@ import { buildFontIndex, encodeFont } from "./fonts.mjs";
 import { buildTemplateDocx } from "../../packages/templates/docx-builder.mjs";
 import { buildStagePptx } from "../../packages/templates/pptx-builder.mjs";
 import { buildTablesXlsx } from "../../packages/templates/xlsx-builder.mjs";
+
+const APP_VERSION = (() => {
+  try {
+    return JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version || "0.2.0";
+  } catch {
+    return "0.2.0";
+  }
+})();
 
 const MAX_UPLOAD = 100 * 1024 * 1024;
 const MAX_IMAGE_UPLOAD = 10 * 1024 * 1024;
@@ -264,7 +273,7 @@ export async function createApp(config) {
 
     // Health and clean shutdown endpoints for the native desktop shell.
     if (area === "__health" && !isWrite) {
-      return send(response, 200, JSON.stringify({ app: "pearoffice", pid: process.pid, open: documents.size }), TYPES[".json"]);
+      return send(response, 200, JSON.stringify({ app: "pearoffice", version: APP_VERSION, pid: process.pid, open: documents.size }), TYPES[".json"]);
     }
     if (area === "__shutdown" && request.method === "POST") {
       if (!config.shutdownToken || request.headers["x-pearoffice-token"] !== config.shutdownToken) {

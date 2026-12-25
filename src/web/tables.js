@@ -5,7 +5,8 @@ import { mountUnifiedAppMenu, mountUndoRedoShortcuts } from "/packages/ui-kit/ap
 import { mountAppSwitcher } from "/packages/ui-kit/app-switcher.mjs";
 import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
-import { applyTheme } from "/packages/ui-tokens/index.mjs";
+import { loadSettings, mountSettingsDialog, saveSettings } from "/packages/ui-kit/settings-dialog.mjs";
+import { applyTheme, resolveTheme } from "/packages/ui-tokens/index.mjs";
 
 const $ = (id) => document.getElementById(id);
 const engine = new OnlyOfficeCellAdapter();
@@ -13,14 +14,40 @@ const workbookId = new URLSearchParams(location.search).get("workbook");
 
 let activeCategory = "All";
 let activePanel = "format";
-let currentTheme = localStorage.getItem("pearoffice.theme") || "system";
+let currentTheme = loadSettings().theme;
 
 function setTheme(theme) {
   currentTheme = applyTheme(theme);
-  localStorage.setItem("pearoffice.theme", currentTheme);
+  saveSettings({ theme: currentTheme });
   $("theme-select").value = currentTheme;
   $("chooser-theme-btn").textContent = `Theme: ${currentTheme[0].toUpperCase()}${currentTheme.slice(1)}`;
+  if (workbookId) engine.setSkin(resolveTheme(currentTheme));
 }
+
+const settingsDialog = mountSettingsDialog({
+  app: "tables",
+  appName: "PearOffice Tables",
+  getTheme: () => currentTheme,
+  setTheme,
+  onSettingsChange: (settings, patch) => {
+    if (!workbookId) return;
+    if ("defaultZoom" in patch) engine.setZoom(Number(settings.defaultZoom) || 100);
+    if ("showHeadings" in patch) {
+      engine.setDisplayHeadings(Boolean(settings.showHeadings));
+      if ($("chk-show-headings")) $("chk-show-headings").checked = Boolean(settings.showHeadings);
+    }
+    if ("showGridlines" in patch) {
+      engine.setDisplayGridlines(Boolean(settings.showGridlines));
+      if ($("chk-show-gridlines")) $("chk-show-gridlines").checked = Boolean(settings.showGridlines);
+    }
+    if ("showFormulas" in patch) engine.setShowFormulas(Boolean(settings.showFormulas));
+    if ("showZeros" in patch) engine.setShowZeros(Boolean(settings.showZeros));
+  },
+  openAbout: () => $("about-dialog").showModal(),
+});
+window.matchMedia?.("(prefers-color-scheme: dark)")?.addEventListener?.("change", () => {
+  if (currentTheme === "system" && workbookId) engine.setSkin(resolveTheme("system"));
+});
 
 async function request(path, options) {
   const response = await fetch(path, options);
@@ -310,6 +337,19 @@ async function openCurrentWorkbook() {
       engine.start("editor_sdk"),
     ]);
     await engine.open({ ...info, data: new Uint8Array(await content.arrayBuffer()) });
+    const prefs = loadSettings();
+    engine.setSkin(resolveTheme(currentTheme));
+    if (prefs.defaultZoom && Number(prefs.defaultZoom) !== 100) engine.setZoom(Number(prefs.defaultZoom));
+    if (prefs.showHeadings === false) {
+      engine.setDisplayHeadings(false);
+      if ($("chk-show-headings")) $("chk-show-headings").checked = false;
+    }
+    if (prefs.showGridlines === false) {
+      engine.setDisplayGridlines(false);
+      if ($("chk-show-gridlines")) $("chk-show-gridlines").checked = false;
+    }
+    if (prefs.showFormulas) engine.setShowFormulas(true);
+    if (prefs.showZeros === false) engine.setShowZeros(false);
     $("doc-meta-name").textContent = info.name;
     document.title = `${info.name} – PearOffice Tables`;
     enableControls(true);
@@ -678,8 +718,14 @@ engine.addEventListener("context-menu", ({ detail }) => {
   openTablesContextMenu(detail?.x ? rect.left + detail.x : tablesLastRC.x, detail?.y ? rect.top + detail.y : tablesLastRC.y);
 });
 
-$("chk-show-gridlines")?.addEventListener("change", ({ target }) => engine.setDisplayGridlines(target.checked));
-$("chk-show-headings")?.addEventListener("change", ({ target }) => engine.setDisplayHeadings(target.checked));
+$("chk-show-gridlines")?.addEventListener("change", ({ target }) => {
+  saveSettings({ showGridlines: target.checked });
+  engine.setDisplayGridlines(target.checked);
+});
+$("chk-show-headings")?.addEventListener("change", ({ target }) => {
+  saveSettings({ showHeadings: target.checked });
+  engine.setDisplayHeadings(target.checked);
+});
 $("status")?.addEventListener("click", () => { $("status").textContent = ""; });
 engine.addEventListener("selection-info", () => {
   const b = $("t-bold");
@@ -766,7 +812,7 @@ mountUnifiedAppMenu($("menu-btn"), {
   zoomIn: () => engine.zoomIn(),
   zoomOut: () => engine.zoomOut(),
   zoomReset: () => engine.zoomReset(),
-  setTheme,
+  openSettings: () => settingsDialog.open(),
   about: () => $("about-dialog").showModal(),
 });
 $("chooser").hidden = Boolean(workbookId);

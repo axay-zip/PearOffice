@@ -14,9 +14,10 @@ PearOffice ships three integrated apps sharing a unified frosted Light/Dark desi
 
 - **100% Local & Offline:** Documents stay on your computer. Strict CSP (`connect-src 'self'`) prevents network connections from the editor page and engine.
 - **Unified Home Screen & App Switcher:** Frosted sidebar switching cleanly between **Write**, **Stage**, and **Tables**, category filters, live template search, and Light / Dark / Match System themes (pages stay crisp `#ffffff` in Dark Mode).
-- **Consistent Menus & Shortcuts:**
-  - Unified top App Menu & styled right-click context menus across all three apps.
-  - Keyboard shortcuts: `Ctrl+Z` (Undo), `Ctrl+Y` / `Ctrl+Shift+Z` (Redo), `Ctrl+S` (Save a Copy), `Ctrl+O` (Open), `Ctrl+F` (Find in Write), `Ctrl+Shift+P` (Command Search in Write), `Delete` / `Backspace` (clear cells or remove selected shapes/charts in Tables), `F6` (pane cycling).
+- **Consistent Menus, Settings & Shortcuts:**
+  - Compact top App Menu (never clips vertically) & styled right-click context menus across all three apps.
+  - Shared **Settings…** (`Ctrl+,`) dialog with **Appearance** (`System` / `Light` / `Dark` synced to the engine canvas via `asc_setSkin` while pages stay white), **Editor** defaults (default zoom, rulers, grid lines, headings, formulas, zeros), and **Version & Updates**.
+  - Keyboard shortcuts: `Ctrl+Z` (Undo), `Ctrl+Y` / `Ctrl+Shift+Z` (Redo), `Ctrl+S` (Save a Copy), `Ctrl+O` (Open), `Ctrl+P` (Export as PDF / Print), `Ctrl+,` (Settings), `Ctrl+F` (Find in Write), `Ctrl+Shift+P` (Command Search in Write), `Delete` / `Backspace` (clear cells or remove selected shapes/charts in Tables), `F6` (pane cycling).
 - **Tables Power Features:**
   - Live **Formula Bar (`fx`)** with editable cell/range jump box (e.g. `B2:B6`), live formula/value commit, and searchable 8-category **Function Browser** merged with the engine's formula catalog.
   - **In-grid AutoFilter `▼` popover** with `Sort A → Z` / `Z → A`, search, `Select All` / `Clear`, value checkboxes, `Apply`, and `Clear Filter`.
@@ -28,11 +29,11 @@ PearOffice ships three integrated apps sharing a unified frosted Light/Dark desi
 ### Current Limits
 
 - Password-protected files are not supported.
-- PDF export is not available in this build (`x2t.exe` was built without V8).
+- Direct `x2t.exe` PDF export is unavailable without V8; use **Export as PDF / Print…** (`Ctrl+P`) to save PDFs via the native print dialog completely offline.
 - Spell checking is off (no external dictionary service is used).
 - Characters missing from a document's font may show as empty boxes.
-- In Tables, toggling **Show grid lines** currently leaves faint grid lines visible on the canvas (being investigated).
-- Installer and full QA are currently Windows x64 only.
+- In Tables, toggling **Show grid lines** currently leaves faint grid lines visible on the canvas (known limitation pending live DevTools inspection), and Tables uses a classic single-grid spreadsheet model per sheet rather than a Numbers-style free multi-table canvas.
+- Installer and full QA are currently Windows x64 only. Full Microsoft Office desktop round-trip testing and clean-VM install testing are still recommended before wide release.
 
 ## Windows Installer (End Users & Developers)
 
@@ -45,7 +46,7 @@ PearOffice includes a self-contained **Inno Setup 6** Windows installer (`npm ru
 - Self-built `x2t.exe` converter and DLLs
 - `LICENSE`, `THIRD-PARTY-NOTICES.md`, `LICENSE-COMBINED.txt` (MIT + ONLYOFFICE AGPLv3 shown on the installer licence page), and `licenses/ONLYOFFICE-sdkjs-LICENSE.txt`
 
-The installer runs per-user by default (`%LOCALAPPDATA%\Programs\PearOffice`, no admin UAC prompt required unless overridden), adds Start Menu & optional Desktop shortcuts, and registers a standard Windows uninstaller.
+The installer runs per-user by default (`%LOCALAPPDATA%\Programs\PearOffice`, no admin UAC prompt required unless overridden), adds Start Menu & optional Desktop shortcuts, and registers a standard Windows uninstaller. Running a newer `PearOffice-Setup-X.Y.Z-win-x64.exe` performs an **in-place upgrade** (same `AppId`, closes running PearOffice, clears obsolete app directories, preserves user preferences, and updates the version displayed in **Settings → Version & Updates** and `GET /__health`).
 
 ### Building the Installer
 
@@ -55,7 +56,7 @@ Prerequisite: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install
 npm run installer
 ```
 
-Output: `dist/PearOffice-Setup-0.1.0-win-x64.exe` (ignored by Git). Pass `--rebuild-exe` to recompile `pearoffice-tauri.exe` before staging, or set `PEAROFFICE_VERSION` to bump the installer version.
+Output: `dist/PearOffice-Setup-0.2.0-win-x64.exe` (version read automatically from `package.json`; ignored by Git). Pass `--rebuild-exe` to recompile `pearoffice-tauri.exe` before staging, or set `PEAROFFICE_VERSION` to override the version.
 
 ## Development Setup
 
@@ -122,10 +123,9 @@ Runs **38 automated tests** covering:
 | Path | Purpose |
 |---|---|
 | `apps/desktop-tauri/` | Primary Tauri v2 native desktop shell (Rust + WebView2) |
-| `apps/desktop/` | Legacy Electron security baseline / IPC helpers |
-| `apps/pearoffice-rs/` | Experimental pure-Rust `egui` reference prototype |
+| `packages/file-safety/` | Atomic writes, recovery drafts, and IPC payload schema validators |
 | `packages/ui-tokens/` | Semantic Light/Dark/System/Forced-Colors design tokens |
-| `packages/ui-kit/` | Shared icons, frosted chrome CSS, App Menu, Context Menu, App Switcher |
+| `packages/ui-kit/` | Shared icons, frosted chrome CSS, App Menu, Context Menu, Settings Dialog, App Switcher |
 | `packages/engine-adapter/` | Engine-agnostic adapter interface & selection model |
 | `packages/engine-onlyoffice/` | ONLYOFFICE `sdkjs` adapters for Write, Stage, and Tables |
 | `packages/templates/` | 44 original MIT templates + OOXML `.docx`/`.pptx`/`.xlsx` builders |
@@ -154,6 +154,6 @@ PearOffice is not affiliated with or endorsed by Ascensio System SIA. ONLYOFFICE
 - [ONLYOFFICE core](https://github.com/ONLYOFFICE/core) — `x2t` document converter
 - [Tauri v2](https://tauri.app) — native desktop shell
 - [Inno Setup](https://jrsoftware.org/isinfo.php) — Windows installer builder
-- [jQuery](https://jquery.com) and [XRegExp](https://xregexp.com) — used inside `sdkjs`
+- [jQuery](https://jquery.com) 3.7.1 (upgraded from `sdkjs`'s vendored 3.2.1 with SHA-256 verification) and [XRegExp](https://xregexp.com) — used inside `sdkjs`
 - [fflate](https://github.com/101arrowz/fflate) — OOXML ZIP generation and test inspection
 - [Node.js](https://nodejs.org) and [Python](https://www.python.org)

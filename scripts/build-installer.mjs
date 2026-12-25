@@ -12,7 +12,8 @@ const tauriDir = join(root, "apps", "desktop-tauri", "src-tauri");
 const exePath = join(tauriDir, "target", "release", "pearoffice-tauri.exe");
 const iconPath = join(tauriDir, "icons", "icon.ico");
 const issPath = join(root, "installer", "PearOffice.iss");
-const version = process.env.PEAROFFICE_VERSION || "0.1.0";
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const version = process.env.PEAROFFICE_VERSION || pkg.version || "0.2.0";
 
 function findIscc() {
   const candidates = [

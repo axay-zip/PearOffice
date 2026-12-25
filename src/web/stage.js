@@ -5,7 +5,8 @@ import { mountUnifiedAppMenu, mountUndoRedoShortcuts } from "/packages/ui-kit/ap
 import { mountAppSwitcher } from "/packages/ui-kit/app-switcher.mjs";
 import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
-import { applyTheme } from "/packages/ui-tokens/index.mjs";
+import { loadSettings, mountSettingsDialog, saveSettings } from "/packages/ui-kit/settings-dialog.mjs";
+import { applyTheme, resolveTheme } from "/packages/ui-tokens/index.mjs";
 
 const $ = (id) => document.getElementById(id);
 const engine = new OnlyOfficeSlideAdapter();
@@ -13,17 +14,34 @@ const deckId = new URLSearchParams(location.search).get("presentation");
 
 let activeCategory = "All";
 let activePanel = "format";
-let currentTheme = localStorage.getItem("pearoffice.theme") || "system";
+let currentTheme = loadSettings().theme;
 let notesBySlide = new Map();
 let timerInterval = null;
 let timerSeconds = 0;
 
 function setTheme(theme) {
   currentTheme = applyTheme(theme);
-  localStorage.setItem("pearoffice.theme", currentTheme);
+  saveSettings({ theme: currentTheme });
   $("theme-select").value = currentTheme;
   $("chooser-theme-btn").textContent = `Theme: ${currentTheme[0].toUpperCase()}${currentTheme.slice(1)}`;
+  if (deckId) engine.setSkin(resolveTheme(currentTheme));
 }
+
+const settingsDialog = mountSettingsDialog({
+  app: "stage",
+  appName: "PearOffice Stage",
+  getTheme: () => currentTheme,
+  setTheme,
+  onSettingsChange: (settings, patch) => {
+    if ("defaultZoom" in patch && deckId && Number(settings.defaultZoom) === 100) {
+      engine.zoomReset();
+    }
+  },
+  openAbout: () => $("about-dialog").showModal(),
+});
+window.matchMedia?.("(prefers-color-scheme: dark)")?.addEventListener?.("change", () => {
+  if (currentTheme === "system" && deckId) engine.setSkin(resolveTheme("system"));
+});
 
 async function request(path, options) {
   const response = await fetch(path, options);
@@ -224,6 +242,7 @@ async function openCurrentPresentation() {
       engine.start("editor_sdk"),
     ]);
     await engine.open({ ...info, data: new Uint8Array(await content.arrayBuffer()) });
+    engine.setSkin(resolveTheme(currentTheme));
     $("doc-meta-name").textContent = info.name;
     document.title = `${info.name} – PearOffice Stage`;
     enableControls(true);
@@ -415,7 +434,7 @@ mountUnifiedAppMenu($("menu-btn"), {
   zoomIn: () => engine.zoomIn(),
   zoomOut: () => engine.zoomOut(),
   zoomReset: () => engine.zoomReset(),
-  setTheme,
+  openSettings: () => settingsDialog.open(),
   about: () => $("about-dialog").showModal(),
 });
 $("chooser").hidden = Boolean(deckId);

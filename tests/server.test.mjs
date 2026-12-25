@@ -83,11 +83,12 @@ test("returns 404 for unknown template IDs instead of silent fallback", async ()
   assert.equal(response.status, 404);
 });
 
-test("health endpoint identifies pearoffice and shutdown rejects missing token", async () => {
+test("health endpoint identifies pearoffice version and shutdown rejects missing token", async () => {
   const health = await fetch(`${origin}/__health`);
   assert.equal(health.status, 200);
   const body = await health.json();
   assert.equal(body.app, "pearoffice");
+  assert.match(body.version, /^\d+\.\d+\.\d+$/);
 
   const denied = await fetch(`${origin}/__shutdown`, { method: "POST" });
   assert.equal(denied.status, 403);

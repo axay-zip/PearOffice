@@ -40,6 +40,11 @@ export const PALETTE = Object.freeze({
   },
 });
 
+export function resolveTheme(theme = "system") {
+  if (theme === "dark" || theme === "light") return theme;
+  return globalThis.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light";
+}
+
 export function applyTheme(theme = "system", doc = globalThis.document) {
   const normalized = THEMES.includes(theme) ? theme : "system";
   doc?.documentElement?.setAttribute("data-theme", normalized);

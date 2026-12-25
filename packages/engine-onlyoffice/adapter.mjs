@@ -411,6 +411,11 @@ export class OnlyOfficeWordAdapter extends OfficeEngineAdapter {
     this.resize();
   }
 
+  setSkin(mode = "light") {
+    const skin = mode === "dark" ? "theme-dark" : "theme-light";
+    tryEngine(this, "Write.setSkin", () => this.#api?.asc_setSkin?.(skin));
+  }
+
   get rulersVisible() { return this.#rulersVisible; }
 
   setZoom(percent) {

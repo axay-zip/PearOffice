@@ -7,7 +7,8 @@ import { mountUnifiedAppMenu, mountUndoRedoShortcuts } from "/packages/ui-kit/ap
 import { mountAppSwitcher } from "/packages/ui-kit/app-switcher.mjs";
 import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
-import { applyTheme } from "/packages/ui-tokens/index.mjs";
+import { loadSettings, mountSettingsDialog, saveSettings } from "/packages/ui-kit/settings-dialog.mjs";
+import { applyTheme, resolveTheme } from "/packages/ui-tokens/index.mjs";
 
 const $ = (id) => document.getElementById(id);
 const engine = new OnlyOfficeWordAdapter();
@@ -17,15 +18,37 @@ let commands = [];
 let activePanel = "format";
 let activeNavTab = "pages";
 let activeCategory = "All";
-let currentTheme = localStorage.getItem("pearoffice.theme") || "system";
+let currentTheme = loadSettings().theme;
 
 function setTheme(theme) {
   currentTheme = applyTheme(theme);
-  localStorage.setItem("pearoffice.theme", currentTheme);
+  saveSettings({ theme: currentTheme });
   $("theme-select").value = currentTheme;
   $("chooser-theme-btn").textContent = `Theme: ${currentTheme[0].toUpperCase()}${currentTheme.slice(1)}`;
   window.pearofficeShell?.setTheme?.(currentTheme);
+  if (documentId) engine.setSkin(resolveTheme(currentTheme));
 }
+
+const settingsDialog = mountSettingsDialog({
+  app: "write",
+  appName: "PearOffice Write",
+  getTheme: () => currentTheme,
+  setTheme,
+  onSettingsChange: (settings, patch) => {
+    if ("showRulers" in patch && documentId) {
+      engine.setRulers(Boolean(settings.showRulers));
+      $("toggle-rulers")?.setAttribute("aria-pressed", String(Boolean(settings.showRulers)));
+      if ($("toggle-rulers")) $("toggle-rulers").textContent = settings.showRulers ? "Hide Rulers" : "Show Rulers";
+    }
+    if ("defaultZoom" in patch && documentId) {
+      $("zoom-readout").textContent = `${engine.setZoom(Number(settings.defaultZoom) || 100)}%`;
+    }
+  },
+  openAbout: () => $("about-dialog").showModal(),
+});
+window.matchMedia?.("(prefers-color-scheme: dark)")?.addEventListener?.("change", () => {
+  if (currentTheme === "system" && documentId) engine.setSkin(resolveTheme("system"));
+});
 
 async function request(path, options) {
   const response = await fetch(path, options);
@@ -345,6 +368,16 @@ async function openCurrentDocument() {
       engine.start("editor_sdk"),
     ]);
     await engine.open({ ...info, data: new Uint8Array(await content.arrayBuffer()) });
+    const prefs = loadSettings();
+    engine.setSkin(resolveTheme(currentTheme));
+    if (prefs.defaultZoom && Number(prefs.defaultZoom) !== 100) {
+      $("zoom-readout").textContent = `${engine.setZoom(Number(prefs.defaultZoom))}%`;
+    }
+    if (prefs.showRulers) {
+      engine.setRulers(true);
+      $("toggle-rulers")?.setAttribute("aria-pressed", "true");
+      if ($("toggle-rulers")) $("toggle-rulers").textContent = "Hide Rulers";
+    }
     $("title").textContent = info.name;
     $("doc-meta-name").textContent = info.name;
     document.title = `${info.name} – PearOffice Write`;
@@ -586,7 +619,7 @@ mountUnifiedAppMenu($("menu-btn"), {
   zoomIn: () => { $("zoom-readout").textContent = `${engine.zoomIn()}%`; },
   zoomOut: () => { $("zoom-readout").textContent = `${engine.zoomOut()}%`; },
   zoomReset: () => { $("zoom-readout").textContent = `${engine.zoomReset()}%`; },
-  setTheme,
+  openSettings: () => settingsDialog.open(),
   about: () => $("about-dialog").showModal(),
 });
 document.addEventListener("click", closePopovers);

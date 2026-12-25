@@ -293,6 +293,10 @@ export class OnlyOfficeSlideAdapter extends OfficeEngineAdapter {
   zoomIn() { tryEngine(this, "Stage.zoomIn", () => this.#api?.zoomIn?.()); }
   zoomOut() { tryEngine(this, "Stage.zoomOut", () => this.#api?.zoomOut?.()); }
   zoomReset() { tryEngine(this, "Stage.zoomReset", () => this.#api?.zoom100?.()); }
+  setSkin(mode = "light") {
+    const skin = mode === "dark" ? "theme-dark" : "theme-light";
+    tryEngine(this, "Stage.setSkin", () => this.#api?.asc_setSkin?.(skin));
+  }
   addTextBox() { tryEngine(this, "Stage.addTextBox", () => this.#api?.AddTextArt?.(0)); }
   undo() { this.#api?.Undo?.(); }
   redo() { this.#api?.Redo?.(); }

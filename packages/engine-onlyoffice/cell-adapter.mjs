@@ -676,6 +676,10 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
   setDisplayHeadings(value) { tryEngine(this, "Tables.headings", () => this.#api?.asc_setDisplayHeadings?.(Boolean(value))); }
   setShowFormulas(value) { tryEngine(this, "Tables.showFormulas", () => this.#api?.asc_setShowFormulas?.(Boolean(value))); }
   setShowZeros(value) { tryEngine(this, "Tables.showZeros", () => this.#api?.asc_setShowZeros?.(Boolean(value))); }
+  setSkin(mode = "light") {
+    const skin = mode === "dark" ? "theme-dark" : "theme-light";
+    tryEngine(this, "Tables.setSkin", () => this.#api?.asc_setSkin?.(skin));
+  }
   sortSelection() { this.sortColumn(undefined, "asc", true); }
   setZoom(scale) {
     try {
