@@ -21,8 +21,8 @@ before(async () => {
 
 after(() => app?.close());
 
-test("all 10 Stage themes generate valid PPTX archives", () => {
-  assert.equal(STAGE_THEMES.length, 10);
+test("all 14 Stage themes generate valid PPTX archives", () => {
+  assert.equal(STAGE_THEMES.length, 14);
   for (const theme of STAGE_THEMES) {
     const { name, data } = buildStagePptx(theme.id);
     assert.ok(name.endsWith(".pptx"));

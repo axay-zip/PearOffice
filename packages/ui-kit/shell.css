@@ -34,7 +34,9 @@ html, body {
   gap: var(--space-2);
   padding: 0 var(--space-3);
   background: var(--toolbar-bg);
-  backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--specular-top);
   border-bottom: 1px solid var(--hairline);
   user-select: none;
 }
@@ -442,44 +444,160 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   cursor: pointer;
 }
 
-/* ---------- Template Chooser ---------- */
+/* ---------- Template Chooser / Unified Home Screen ---------- */
 .chooser {
   position: fixed;
   inset: 0;
   z-index: 1200;
   display: flex;
   flex-direction: column;
-  background: var(--workspace);
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 44%),
+    radial-gradient(circle at 88% 100%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%),
+    var(--workspace);
 }
 .chooser-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-4);
   padding: var(--space-4) var(--space-6);
-  background: var(--panel);
+  background: var(--toolbar-bg);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--specular-top);
   border-bottom: 1px solid var(--hairline);
 }
 .chooser-title {
   margin: 0;
   font-size: var(--text-chooser-title);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 650;
+  letter-spacing: -0.025em;
 }
 .chooser-subtitle {
   margin: 2px 0 0;
   font-size: var(--text-label);
   color: var(--text-secondary);
 }
+.chooser-search {
+  width: 220px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--text);
+  font: var(--text-label)/1 var(--font-ui);
+}
+.chooser-search:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 .chooser-body {
   flex: 1;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1fr);
   min-height: 0;
 }
-.chooser-sidebar {
-  padding: var(--space-4) var(--space-3);
+.chooser-sidebar-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
   background: var(--panel-subtle);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   border-right: 1px solid var(--hairline);
+}
+.suite-switcher {
+  padding: var(--space-4) var(--space-3) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.suite-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.suite-brand-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #2d8cff, #1f7a44 55%, #f5a623);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+.suite-app-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: var(--text);
+  transition: background var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+}
+.suite-app-link:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.suite-app-link[aria-current="page"] {
+  background: var(--control);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 0 0 1px var(--hairline-strong);
+}
+:root[data-theme="dark"] .suite-app-link[aria-current="page"] {
+  background: #2f2f35;
+  color: #f2f2f4;
+}
+:root[data-theme="dark"] .btn.primary {
+  background: #0a66d6;
+  color: #ffffff;
+}
+:root[data-app="stage"][data-theme="dark"] .btn.primary { background: #b86a00; color: #ffffff; }
+:root[data-app="tables"][data-theme="dark"] .btn.primary { background: #1f7a44; color: #ffffff; }
+.suite-app-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.suite-app-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.suite-app-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.suite-app-sub {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+.suite-section-label {
+  margin: 12px 8px 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.chooser-sidebar {
+  padding: var(--space-1) var(--space-3) var(--space-4);
+  background: transparent;
+  border-right: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -506,7 +624,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .template-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
   gap: var(--space-6);
 }
 .template-card {
@@ -523,7 +641,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .template-preview {
   width: 100%;
   aspect-ratio: 8.5 / 11;
-  border-radius: 4px;
+  border-radius: 7px;
   background: var(--page-surface);
   box-shadow: var(--shadow-page);
   padding: 16px 14px;
@@ -533,9 +651,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
 }
 .template-card:hover .template-preview {
-  transform: translateY(-2px);
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  transform: translateY(-3px) scale(1.01);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14), 0 0 0 2px var(--accent);
 }
 .tpl-bar { height: 4px; border-radius: 2px; background: #e2e2e7; }
 .tpl-bar.title { height: 10px; width: 70%; border-radius: 3px; }
@@ -550,7 +667,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-6);
-  background: var(--panel);
+  background: var(--toolbar-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   border-top: 1px solid var(--hairline);
   font-size: var(--text-caption);
   color: var(--text-secondary);

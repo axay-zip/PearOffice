@@ -1,7 +1,8 @@
 // PearOffice Tables (Numbers alternative) UI controller.
 import { OnlyOfficeCellAdapter } from "/packages/engine-onlyoffice/cell-adapter.mjs";
 import { TABLES_CATEGORIES, TABLES_TEMPLATES } from "/packages/templates/tables-templates.mjs";
-import { mountUnifiedAppMenu } from "/packages/ui-kit/app-menu.mjs";
+import { mountUnifiedAppMenu, mountUndoRedoShortcuts } from "/packages/ui-kit/app-menu.mjs";
+import { mountAppSwitcher } from "/packages/ui-kit/app-switcher.mjs";
 import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
 import { applyTheme } from "/packages/ui-tokens/index.mjs";
@@ -241,9 +242,12 @@ function renderTemplateChooser() {
 
   const grid = $("template-grid");
   grid.innerHTML = "";
-  const items = activeCategory === "All"
-    ? TABLES_TEMPLATES
-    : TABLES_TEMPLATES.filter((t) => t.category === activeCategory);
+  const query = ($("chooser-search")?.value || "").trim().toLowerCase();
+  const items = TABLES_TEMPLATES.filter((t) => {
+    if (activeCategory !== "All" && t.category !== activeCategory) return false;
+    if (!query) return true;
+    return t.name.toLowerCase().includes(query) || t.description.toLowerCase().includes(query) || t.category.toLowerCase().includes(query);
+  });
 
   for (const tpl of items) {
     const card = document.createElement("button");
@@ -349,6 +353,7 @@ engine.addEventListener("selection-info", ({ detail }) => {
 const commitFormula = () => {
   const val = $("formula-input").value;
   engine.setCellValue(val);
+  engine.enableKeys();
 };
 $("formula-apply").addEventListener("click", commitFormula);
 $("formula-input").addEventListener("keydown", (e) => {
@@ -357,12 +362,16 @@ $("formula-input").addEventListener("keydown", (e) => {
     const snap = engine.getSelectionSnapshot();
     $("formula-input").value = snap.text;
     $("formula-input").blur();
+    engine.enableKeys();
   }
 });
 $("formula-ref").addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
-    if (engine.selectRef($("formula-ref").value)) $("formula-ref").blur();
+    if (engine.selectRef($("formula-ref").value)) {
+      $("formula-ref").blur();
+      engine.enableKeys();
+    }
   }
 });
 $("formula-fx-btn").addEventListener("click", openFnBrowser);
@@ -479,7 +488,178 @@ function openTablesContextMenu(clientX, clientY) {
   });
 }
 let tablesLastRC = { x: 260, y: 200 };
+// Live AutoFilter dropdown popover (triggered when clicking header ▼ arrows)
+let activeAfPopover = null;
+let activeAfCleanup = null;
+function closeAfPopover() {
+  if (!activeAfPopover) return;
+  activeAfCleanup?.();
+  activeAfCleanup = null;
+  activeAfPopover.remove();
+  activeAfPopover = null;
+}
+function openAutoFilterPopover(filterObj) {
+  closeAfPopover();
+  if (!filterObj) return;
+  const values = typeof filterObj.asc_getValues === "function" ? (filterObj.asc_getValues() || []) : [];
+  const colName = filterObj.asc_getColumnName?.() || "Filter Column";
+  const cellCoord = filterObj.asc_getCellCoord?.();
+  const editorRect = $("editor_sdk").getBoundingClientRect();
+  const x = cellCoord?.x !== undefined ? editorRect.left + Number(cellCoord.x) : editorRect.left + 80;
+  const y = cellCoord?.y !== undefined ? editorRect.top + Number(cellCoord.y) + 22 : editorRect.top + 32;
+
+  const pop = document.createElement("div");
+  pop.className = "af-popover";
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", `Filter ${colName}`);
+
+  const title = document.createElement("div");
+  title.className = "af-title";
+  title.textContent = colName;
+  pop.append(title);
+
+  const sortRow = document.createElement("div");
+  sortRow.className = "btn-grid-2";
+  const sortAsc = document.createElement("button");
+  sortAsc.type = "button";
+  sortAsc.className = "btn";
+  sortAsc.textContent = "Sort A → Z";
+  sortAsc.addEventListener("click", () => {
+    closeAfPopover();
+    engine.sortColumn(undefined, "asc", true);
+  });
+  const sortDesc = document.createElement("button");
+  sortDesc.type = "button";
+  sortDesc.className = "btn";
+  sortDesc.textContent = "Sort Z → A";
+  sortDesc.addEventListener("click", () => {
+    closeAfPopover();
+    engine.sortColumn(undefined, "desc", true);
+  });
+  sortRow.append(sortAsc, sortDesc);
+  pop.append(sortRow);
+
+  const search = document.createElement("input");
+  search.type = "search";
+  search.className = "af-search";
+  search.placeholder = "Search values…";
+  pop.append(search);
+
+  const bulkRow = document.createElement("div");
+  bulkRow.className = "af-bulk-row";
+  const selAllBtn = document.createElement("button");
+  selAllBtn.type = "button";
+  selAllBtn.className = "af-link-btn";
+  selAllBtn.textContent = "Select All";
+  const clearAllBtn = document.createElement("button");
+  clearAllBtn.type = "button";
+  clearAllBtn.className = "af-link-btn";
+  clearAllBtn.textContent = "Clear";
+  bulkRow.append(selAllBtn, clearAllBtn);
+  pop.append(bulkRow);
+
+  const listWrap = document.createElement("div");
+  listWrap.className = "af-values";
+  const entries = values.map((v) => {
+    const label = String(v?.asc_getText?.() ?? v?.asc_getVal?.() ?? "").trim() || "(Blanks)";
+    const checked = v?.asc_getVisible ? Boolean(v.asc_getVisible()) : true;
+    const row = document.createElement("label");
+    row.className = "af-value-row";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = checked;
+    const span = document.createElement("span");
+    span.className = "af-value-label";
+    span.textContent = label;
+    row.append(cb, span);
+    listWrap.append(row);
+    return { v, label, row, cb };
+  });
+  if (!entries.length) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "padding:8px;font-size:11px;color:var(--text-secondary);text-align:center;";
+    empty.textContent = "No filter values found.";
+    listWrap.append(empty);
+  }
+  pop.append(listWrap);
+
+  search.addEventListener("input", () => {
+    const q = search.value.trim().toLowerCase();
+    for (const item of entries) {
+      item.row.hidden = Boolean(q && !item.label.toLowerCase().includes(q));
+    }
+  });
+  selAllBtn.addEventListener("click", () => {
+    for (const item of entries) if (!item.row.hidden) item.cb.checked = true;
+  });
+  clearAllBtn.addEventListener("click", () => {
+    for (const item of entries) if (!item.row.hidden) item.cb.checked = false;
+  });
+
+  const actions = document.createElement("div");
+  actions.className = "btn-grid-2";
+  const clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.className = "btn";
+  clearBtn.textContent = "Clear Filter";
+  clearBtn.addEventListener("click", () => {
+    // Re-check all unique values and apply natively so the column filter clears cleanly without needing a table displayName.
+    for (const item of entries) {
+      item.cb.checked = true;
+      item.v?.asc_setVisible?.(true);
+    }
+    engine.applyNativeAutoFilter(filterObj);
+    closeAfPopover();
+  });
+  const applyBtn = document.createElement("button");
+  applyBtn.type = "button";
+  applyBtn.className = "btn primary";
+  applyBtn.textContent = "Apply";
+  applyBtn.addEventListener("click", () => {
+    for (const item of entries) {
+      item.v?.asc_setVisible?.(item.cb.checked);
+    }
+    engine.applyNativeAutoFilter(filterObj);
+    closeAfPopover();
+  });
+  actions.append(clearBtn, applyBtn);
+  pop.append(actions);
+
+  document.body.append(pop);
+  activeAfPopover = pop;
+
+  const rect = pop.getBoundingClientRect();
+  pop.style.left = `${Math.max(8, Math.min(x, window.innerWidth - rect.width - 8))}px`;
+  pop.style.top = `${Math.max(8, Math.min(y, window.innerHeight - rect.height - 8))}px`;
+
+  const onDown = (e) => { if (!pop.contains(e.target)) closeAfPopover(); };
+  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); closeAfPopover(); } };
+  const timer = setTimeout(() => {
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+  }, 0);
+  activeAfCleanup = () => {
+    clearTimeout(timer);
+    document.removeEventListener("mousedown", onDown);
+    document.removeEventListener("keydown", onKey);
+  };
+}
+engine.addEventListener("autofilter-menu", ({ detail }) => openAutoFilterPopover(detail));
+
+// Keyboard Delete / Backspace handler (clears selected cells or deletes selected shape/chart)
+document.addEventListener("keydown", (e) => {
+  if (!workbookId) return;
+  if (e.key !== "Delete" && e.key !== "Backspace") return;
+  const tag = e.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) return;
+  if (engine.isEditingCell()) return;
+  if (activeAfPopover) return;
+  e.preventDefault();
+  engine.clearContents();
+});
+
 const syncFormulaBar = () => {
+  engine.enableKeys();
   setTimeout(() => {
     const snap = engine.getSelectionSnapshot();
     if (document.activeElement !== $("formula-ref")) $("formula-ref").value = snap.ref;
@@ -536,6 +716,14 @@ $("btn-text")?.addEventListener("click", () => engine.insertTextBox());
 $("btn-shape")?.addEventListener("click", () => engine.insertShape("rect"));
 hydrateIcons(document);
 setTheme(currentTheme);
+mountAppSwitcher($("chooser-categories"), "tables");
+$("chooser-search")?.addEventListener("input", renderTemplateChooser);
+mountUndoRedoShortcuts({
+  isActive: () => Boolean(workbookId),
+  isEditingText: () => engine.isEditingCell(),
+  onUndo: () => engine.undo(),
+  onRedo: () => engine.redo(),
+});
 renderTemplateChooser();
 mountUnifiedAppMenu($("menu-btn"), {
   newDoc: () => { location.search = ""; },

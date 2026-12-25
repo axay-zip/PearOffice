@@ -1,7 +1,8 @@
 // PearOffice Stage (Keynote alternative) UI controller.
 import { OnlyOfficeSlideAdapter } from "/packages/engine-onlyoffice/slide-adapter.mjs";
 import { STAGE_CATEGORIES, STAGE_THEMES } from "/packages/templates/stage-themes.mjs";
-import { mountUnifiedAppMenu } from "/packages/ui-kit/app-menu.mjs";
+import { mountUnifiedAppMenu, mountUndoRedoShortcuts } from "/packages/ui-kit/app-menu.mjs";
+import { mountAppSwitcher } from "/packages/ui-kit/app-switcher.mjs";
 import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
 import { applyTheme } from "/packages/ui-tokens/index.mjs";
@@ -161,9 +162,12 @@ function renderThemeChooser() {
 
   const grid = $("theme-grid");
   grid.innerHTML = "";
-  const items = activeCategory === "All"
-    ? STAGE_THEMES
-    : STAGE_THEMES.filter((t) => t.category === activeCategory);
+  const query = ($("chooser-search")?.value || "").trim().toLowerCase();
+  const items = STAGE_THEMES.filter((t) => {
+    if (activeCategory !== "All" && t.category !== activeCategory) return false;
+    if (!query) return true;
+    return t.name.toLowerCase().includes(query) || t.description.toLowerCase().includes(query) || t.category.toLowerCase().includes(query);
+  });
 
   for (const theme of items) {
     const card = document.createElement("button");
@@ -348,6 +352,13 @@ addEventListener("resize", () => engine.resize());
 
 hydrateIcons(document);
 setTheme(currentTheme);
+mountAppSwitcher($("chooser-categories"), "stage");
+$("chooser-search")?.addEventListener("input", renderThemeChooser);
+mountUndoRedoShortcuts({
+  isActive: () => Boolean(deckId),
+  onUndo: () => engine.undo(),
+  onRedo: () => engine.redo(),
+});
 renderThemeChooser();
 mountUnifiedAppMenu($("menu-btn"), {
   newDoc: () => { location.search = ""; },

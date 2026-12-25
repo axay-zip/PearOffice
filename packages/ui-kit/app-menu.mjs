@@ -68,3 +68,31 @@ export function mountUnifiedAppMenu(buttonEl, actions) {
     });
   });
 }
+
+/**
+ * Registers capture-phase Ctrl+Z (Undo) and Ctrl+Y / Ctrl+Shift+Z (Redo)
+ * shortcuts so Undo/Redo always works even when focus leaves the engine canvas.
+ */
+export function mountUndoRedoShortcuts({ isActive, isEditingText, onUndo, onRedo }) {
+  window.addEventListener("keydown", (event) => {
+    if (!isActive?.()) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    // Allow Ctrl+Z / Ctrl+Y even when sdkjs focuses its hidden textarea/contentEditable inside #editor_sdk.
+    const inEditor = Boolean(document.getElementById("editor_sdk")?.contains(event.target));
+    const tag = event.target?.tagName;
+    if (!inEditor && (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable)) return;
+    if (isEditingText?.()) return;
+
+    const key = event.key.toLowerCase();
+    const code = event.code;
+    if ((key === "z" || code === "KeyZ") && !event.shiftKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      onUndo?.();
+    } else if (key === "y" || code === "KeyY" || ((key === "z" || code === "KeyZ") && event.shiftKey)) {
+      event.preventDefault();
+      event.stopPropagation();
+      onRedo?.();
+    }
+  }, true);
+}

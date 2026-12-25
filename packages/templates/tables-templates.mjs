@@ -10,6 +10,10 @@ export const TABLES_TEMPLATES = Object.freeze([
   { id: "habit-checklist", name: "Checklist", category: "Personal", description: "Simple task list with priorities and due dates", accent: "#455A64", preview: "checklist" },
   { id: "gradebook", name: "Grade Tracker", category: "Education", description: "Assignments, weights, scores and averages", accent: "#3949AB", preview: "grid" },
   { id: "sales-summary", name: "Quarterly Summary", category: "Business", description: "Revenue, cost and margin breakdown by quarter", accent: "#B86A00", preview: "budget" },
+  { id: "workout-log", name: "Workout Log", category: "Personal", description: "Track sets, reps, weights and weekly volume", accent: "#D84315", preview: "tracker" },
+  { id: "travel-budget", name: "Trip Budget", category: "Finance", description: "Plan flights, lodging, dining and daily spend", accent: "#0277BD", preview: "budget" },
+  { id: "inventory", name: "Inventory List", category: "Business", description: "Stock quantities, unit costs and total value", accent: "#00695C", preview: "invoice" },
+  { id: "cash-flow", name: "Cash Flow", category: "Finance", description: "Monthly inflows, outflows and net balance", accent: "#2E7D32", preview: "budget" },
 ]);
 
 export const TABLES_CATEGORIES = Object.freeze(["All", "Basic", "Finance", "Business", "Personal", "Education"]);

@@ -169,6 +169,87 @@ function templateBody(id, accent) {
         p("Reflection", { style: "Heading2" }),
         p("Capture notes, ideas, and highlights from the day."),
       ].join("");
+    case "business-plan":
+      return [
+        p("Business Plan", { style: "Title", color: accent }),
+        p("Company Name · Strategy & Financial Outlook", { style: "Subtitle", color: "5F6066", spaceAfter: 220 }),
+        p("Executive Overview", { style: "Heading1" }),
+        p("Summarize the problem, your solution, target customers, and long-term vision."),
+        p("Market & Positioning", { style: "Heading1" }),
+        p("Describe audience segments, competitive advantage, and go-to-market channels."),
+        p("Key Milestones", { style: "Heading2" }),
+        simpleTable([
+          ["Quarter", "Objective", "Target Metric"],
+          ["Q1", "Validate prototype", "50 beta users"],
+          ["Q2", "Public launch", "1,000 active accounts"],
+          ["Q3", "Scale revenue", "Breakeven run-rate"],
+        ]),
+      ].join("");
+    case "press-release":
+      return [
+        p("FOR IMMEDIATE RELEASE", { sizePt: 9.5, bold: true, color: accent, spaceAfter: 40 }),
+        p("Headline Announcing Your Major Milestone", { style: "Title", spaceAfter: 40 }),
+        p("CITY, DATE — Concise subheadline summarizing the impact", { style: "Subtitle", color: "5F6066", spaceAfter: 200 }),
+        p("Opening paragraph covering who, what, when, where, and why in plain language."),
+        p("“Include a brief, memorable quote from a team lead or partner here.”", { italic: true, color: "455A64", spaceAfter: 180 }),
+        p("About the Team", { style: "Heading2" }),
+        p("Short boilerplate description and media contact details."),
+      ].join("");
+    case "invoice-doc":
+      return [
+        p("INVOICE", { style: "Title", color: accent, spaceAfter: 40 }),
+        p("Invoice #1042 · Issued Dec 25, 2026 · Due in 30 days", { style: "Subtitle", color: "5F6066", spaceAfter: 200 }),
+        p("Bill To: Client Organisation", { bold: true, spaceAfter: 160 }),
+        simpleTable([
+          ["Service", "Qty / Hrs", "Amount"],
+          ["Product Design", "10 hrs", "$1,200.00"],
+          ["Implementation", "18 hrs", "$2,520.00"],
+          ["Total Due", "", "$3,720.00"],
+        ]),
+        emptyP(),
+        p("Payment Terms", { style: "Heading2" }),
+        p("Bank transfer or check payable within 30 calendar days. Thank you for your business."),
+      ].join("");
+    case "academic-paper":
+      return [
+        p("Title of Research Paper", { style: "Title", color: accent, spaceAfter: 40 }),
+        p("Author Name · Department · Institution", { style: "Subtitle", color: "5F6066", spaceAfter: 200 }),
+        p("Abstract", { style: "Heading2" }),
+        p("Concise 150–250 word summary of the research question, methodology, and principal findings."),
+        p("1. Introduction", { style: "Heading1" }),
+        p("Provide background context and clearly state your hypothesis or thesis."),
+        p("2. Methodology", { style: "Heading1" }),
+        p("Detail experimental design, datasets, tools, and evaluation criteria."),
+        p("3. Results & Discussion", { style: "Heading1" }),
+        p("Present key observations and interpret their significance."),
+        p("References", { style: "Heading1" }),
+        p("[1] Author, A. (2026). Title of Source. Journal Name."),
+      ].join("");
+    case "flyer":
+      return [
+        p("YOU'RE INVITED", { sizePt: 10, bold: true, color: accent, spaceAfter: 40 }),
+        p("Community Showcase", { style: "Title", spaceAfter: 60 }),
+        p("Saturday, January 16 · 6:00 PM · Main Hall", { style: "Subtitle", color: "5F6066", spaceAfter: 200 }),
+        p("Join us for live demos, short talks, and refreshments with neighbors and makers."),
+        p("Highlights", { style: "Heading2", color: accent }),
+        p("• Doors open at 5:30 PM", { spaceAfter: 80 }),
+        p("• Keynote & Q&A at 6:15 PM", { spaceAfter: 80 }),
+        p("• Free entry — RSVP at example.org"),
+      ].join("");
+    case "recipe-card":
+      return [
+        p("Homemade Herb Focaccia", { style: "Title", color: accent, spaceAfter: 40 }),
+        p("Prep: 20 min · Rise: 2 hr · Bake: 25 min · Serves 8", { style: "Subtitle", color: "5F6066", spaceAfter: 200 }),
+        p("Ingredients", { style: "Heading1" }),
+        p("• 500 g bread flour", { spaceAfter: 60 }),
+        p("• 380 ml warm water", { spaceAfter: 60 }),
+        p("• 10 g fine salt & 7 g instant yeast", { spaceAfter: 60 }),
+        p("• Olive oil, rosemary & flaky sea salt", { spaceAfter: 160 }),
+        p("Instructions", { style: "Heading1" }),
+        p("1. Mix flour, water, yeast, and salt until shaggy; rest 30 minutes.", { spaceAfter: 80 }),
+        p("2. Fold gently, transfer to an oiled pan, and proof until bubbly.", { spaceAfter: 80 }),
+        p("3. Dimple with oiled fingers, top with rosemary, and bake at 220°C until golden."),
+      ].join("");
     default:
       return emptyP();
   }

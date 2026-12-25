@@ -3,7 +3,8 @@
 import { loadCommands, searchCommands } from "/packages/capability-map/index.mjs";
 import { OnlyOfficeWordAdapter } from "/packages/engine-onlyoffice/adapter.mjs";
 import { TEMPLATE_CATEGORIES, WRITE_TEMPLATES } from "/packages/templates/index.mjs";
-import { mountUnifiedAppMenu } from "/packages/ui-kit/app-menu.mjs";
+import { mountUnifiedAppMenu, mountUndoRedoShortcuts } from "/packages/ui-kit/app-menu.mjs";
+import { mountAppSwitcher } from "/packages/ui-kit/app-switcher.mjs";
 import { showContextMenu } from "/packages/ui-kit/context-menu.mjs";
 import { hydrateIcons } from "/packages/ui-kit/icons.mjs";
 import { applyTheme } from "/packages/ui-tokens/index.mjs";
@@ -302,9 +303,12 @@ function renderTemplateChooser() {
 
   const grid = $("template-grid");
   grid.innerHTML = "";
-  const items = activeCategory === "All"
-    ? WRITE_TEMPLATES
-    : WRITE_TEMPLATES.filter((t) => t.category === activeCategory);
+  const query = ($("chooser-search")?.value || "").trim().toLowerCase();
+  const items = WRITE_TEMPLATES.filter((t) => {
+    if (activeCategory !== "All" && t.category !== activeCategory) return false;
+    if (!query) return true;
+    return t.name.toLowerCase().includes(query) || t.description.toLowerCase().includes(query) || t.category.toLowerCase().includes(query);
+  });
 
   for (const tpl of items) {
     const card = document.createElement("button");
@@ -625,6 +629,13 @@ addEventListener("beforeunload", (event) => { if (engine.isModified) event.preve
 hydrateIcons(document);
 setTheme(currentTheme);
 buildTableGridPicker();
+mountAppSwitcher($("chooser-categories"), "write");
+$("chooser-search")?.addEventListener("input", renderTemplateChooser);
+mountUndoRedoShortcuts({
+  isActive: () => Boolean(documentId),
+  onUndo: () => engine.undo(),
+  onRedo: () => engine.redo(),
+});
 renderTemplateChooser();
 $("chooser").hidden = Boolean(documentId);
 $("inspector").hidden = !documentId;

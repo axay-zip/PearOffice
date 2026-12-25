@@ -12,6 +12,10 @@ export const STAGE_THEMES = Object.freeze([
   { id: "midnight", name: "Midnight", category: "Bold", bg: "#0E1320", surface: "#192236", ink: "#F2F4F8", muted: "#98A4BD", accent: "#4CD080", description: "Deep indigo night theme for technical keynotes" },
   { id: "paper-grid", name: "Crisp Light", category: "Classic", bg: "#F7F8FA", surface: "#EBEDF2", ink: "#1C1F26", muted: "#666E7A", accent: "#0A66D6", description: "Subtle cool gray canvas for clear data decks" },
   { id: "bold-amber", name: "Amber Signal", category: "Bold", bg: "#FFF8EE", surface: "#FFEBD1", ink: "#241908", muted: "#755C3A", accent: "#C96A00", description: "Energetic warm theme for pitches and launches" },
+  { id: "executive-brief", name: "Executive Brief", category: "Classic", bg: "#F4F6F9", surface: "#E6EBF2", ink: "#14213D", muted: "#5C6B82", accent: "#1D4ED8", description: "Sharp boardroom palette built for leadership updates" },
+  { id: "startup-pitch", name: "Startup Pitch", category: "Bold", bg: "#101828", surface: "#1D2939", ink: "#F9FAFB", muted: "#98A2B3", accent: "#38BDF8", description: "Modern high-clarity pitch deck for fundraising" },
+  { id: "product-launch", name: "Product Launch", category: "Modern", bg: "#FFFFFF", surface: "#F2F4F7", ink: "#111827", muted: "#6B7280", accent: "#1F7A44", description: "Minimal spotlight canvas for demos and releases" },
+  { id: "lecture-deck", name: "Academic Lecture", category: "Editorial", bg: "#FAF9F5", surface: "#ECE9E0", ink: "#232320", muted: "#67675E", accent: "#7C3AED", description: "Easy-to-read warm paper theme for teaching" },
 ]);
 
 export const STAGE_CATEGORIES = Object.freeze(["All", "Classic", "Modern", "Editorial", "Bold"]);

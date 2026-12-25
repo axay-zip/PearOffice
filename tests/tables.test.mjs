@@ -21,8 +21,8 @@ before(async () => {
 
 after(() => app?.close());
 
-test("all 8 Tables templates generate valid XLSX archives", () => {
-  assert.equal(TABLES_TEMPLATES.length, 8);
+test("all 12 Tables templates generate valid XLSX archives", () => {
+  assert.equal(TABLES_TEMPLATES.length, 12);
   for (const tpl of TABLES_TEMPLATES) {
     const { name, data } = buildTablesXlsx(tpl.id);
     assert.ok(name.endsWith(".xlsx"));

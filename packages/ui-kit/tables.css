@@ -170,6 +170,84 @@
   gap: 6px;
 }
 
+/* AutoFilter dropdown popover (triggered when clicking a header ▼ button) */
+.af-popover {
+  position: fixed;
+  z-index: 3100;
+  width: 248px;
+  max-height: min(380px, calc(100vh - 16px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-popover);
+  background: var(--panel-elevated);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  backdrop-filter: blur(20px) saturate(140%);
+  animation: ctx-in 120ms var(--ease-out);
+}
+.af-title {
+  font: 600 12px/1.2 var(--font-ui);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.af-search {
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--text);
+  font: 12px/1 var(--font-ui);
+}
+.af-bulk-row {
+  display: flex;
+  gap: 8px;
+  font-size: 11px;
+}
+.af-link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: 500 11px/1 var(--font-ui);
+  cursor: pointer;
+}
+.af-link-btn:hover { text-decoration: underline; }
+.af-values {
+  max-height: 170px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--control);
+}
+.af-value-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.af-value-row:hover { background: var(--accent-soft); }
+.af-value-row input { accent-color: var(--accent); margin: 0; }
+.af-value-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sheet-tabs-bar {
   grid-area: sheets;
   position: relative;

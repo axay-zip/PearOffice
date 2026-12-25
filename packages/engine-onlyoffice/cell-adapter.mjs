@@ -59,6 +59,7 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
       emit("selection-info", this.getSelectionSnapshot());
     });
     on("asc_onSheetsChanged", () => emit("sheets-changed"));
+    on("asc_onSetAFDialog", (filterObj) => emit("autofilter-menu", filterObj));
     on("asc_onSelectionChanged", (info) => {
       if (info) {
         this.updateSelection({
@@ -556,11 +557,54 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
       this.dispatchEvent(new CustomEvent("engine-notice", { detail: "Could not remove duplicates." }));
     }
   }
+  applyNativeAutoFilter(filterObj) {
+    try {
+      this.#api?.asc_applyAutoFilter?.(filterObj);
+      this.#api?.wb?.getWorksheet?.()?.draw?.();
+    } catch (err) {
+      console.error("[Tables] applyNativeAutoFilter failed:", err);
+    }
+  }
+  clearAutoFilterColumn(cellId, displayName) {
+    try {
+      this.#api?.asc_clearFilterColumn?.(cellId, displayName);
+      this.#api?.wb?.getWorksheet?.()?.draw?.();
+    } catch (err) {
+      console.error("[Tables] clearAutoFilterColumn failed:", err);
+    }
+  }
+  isEditingCell() {
+    try {
+      return Boolean(this.#api?.asc_getCellEditMode?.());
+    } catch {
+      return false;
+    }
+  }
+  enableKeys() {
+    try {
+      this.#api?.asc_enableKeyEvents?.(true);
+    } catch {}
+  }
   clearContents() {
     try {
-      const opt = window.Asc?.c_oAscCleanOptions?.Content ?? 2;
-      this.#api?.asc_emptyCells?.(opt);
-    } catch (err) { console.error("[Tables] clearContents failed:", err); }
+      const api = this.#api;
+      const ws = api?.wb?.getWorksheet?.();
+      if (!api || !ws) return;
+      if (ws.objectRender?.selectedGraphicObjectsExists?.()) {
+        api.asc_Remove?.();
+        return;
+      }
+      const cleanText = window.Asc?.c_oAscCleanOptions?.Text ?? 1;
+      if (typeof ws.emptySelection === "function") {
+        ws.emptySelection(cleanText);
+      } else {
+        api.asc_emptyCells?.(cleanText);
+      }
+      ws.draw?.();
+      this.dispatchEvent(new CustomEvent("selection-info", { detail: this.getSelectionSnapshot() }));
+    } catch (err) {
+      console.error("[Tables] clearContents failed:", err);
+    }
   }
   recalculate() {
     try {

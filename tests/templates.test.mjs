@@ -21,8 +21,8 @@ before(async () => {
 
 after(() => app?.close());
 
-test("all 12 Write templates generate valid DOCX archives", () => {
-  assert.equal(WRITE_TEMPLATES.length, 12);
+test("all 18 Write templates generate valid DOCX archives", () => {
+  assert.equal(WRITE_TEMPLATES.length, 18);
   for (const tpl of WRITE_TEMPLATES) {
     const { name, data } = buildTemplateDocx(tpl.id);
     assert.ok(name.endsWith(".docx"));

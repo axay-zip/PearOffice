@@ -112,6 +112,39 @@ function templateRows(id) {
         ["Q4", 61000, 33000, { formula: "B5-C5", value: 28000 }],
         ["Total", { formula: "SUM(B2:B5)", value: 204700 }, { formula: "SUM(C2:C5)", value: 117500 }, { formula: "SUM(D2:D5)", value: 87200 }],
       ];
+    case "workout-log":
+      return [
+        ["Exercise", "Sets", "Reps", "Weight (kg)", "Volume"],
+        ["Squat", 4, 8, 80, { formula: "B2*C2*D2", value: 2560 }],
+        ["Bench Press", 4, 8, 60, { formula: "B3*C3*D3", value: 1920 }],
+        ["Barbell Row", 3, 10, 55, { formula: "B4*C4*D4", value: 1650 }],
+        ["Total Volume", "", "", "", { formula: "SUM(E2:E4)", value: 6130 }],
+      ];
+    case "travel-budget":
+      return [
+        ["Item", "Estimated", "Actual", "Difference"],
+        ["Flights", 420, 395, { formula: "B2-C2", value: 25 }],
+        ["Lodging", 540, 540, { formula: "B3-C3", value: 0 }],
+        ["Food & Dining", 240, 215, { formula: "B4-C4", value: 25 }],
+        ["Activities", 150, 120, { formula: "B5-C5", value: 30 }],
+        ["Total", { formula: "SUM(B2:B5)", value: 1350 }, { formula: "SUM(C2:C5)", value: 1270 }, { formula: "SUM(D2:D5)", value: 80 }],
+      ];
+    case "inventory":
+      return [
+        ["SKU", "Item", "Quantity", "Unit Cost", "Stock Value"],
+        ["A-101", "Notebook", 45, 4.5, { formula: "C2*D2", value: 202.5 }],
+        ["A-102", "Gel Pen Pack", 30, 6.25, { formula: "C3*D3", value: 187.5 }],
+        ["A-103", "Desk Lamp", 12, 28, { formula: "C4*D4", value: 336 }],
+        ["Total", "", { formula: "SUM(C2:C4)", value: 87 }, "", { formula: "SUM(E2:E4)", value: 726 }],
+      ];
+    case "cash-flow":
+      return [
+        ["Month", "Inflow", "Outflow", "Net"],
+        ["January", 5400, 3850, { formula: "B2-C2", value: 1550 }],
+        ["February", 5600, 3720, { formula: "B3-C3", value: 1880 }],
+        ["March", 6100, 4050, { formula: "B4-C4", value: 2050 }],
+        ["Total", { formula: "SUM(B2:B4)", value: 17100 }, { formula: "SUM(C2:C4)", value: 11620 }, { formula: "SUM(D2:D4)", value: 5480 }],
+      ];
     default:
       return [
         ["", "A", "B", "C", "D"],

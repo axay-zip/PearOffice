@@ -18,15 +18,16 @@
   --accent: light-dark(var(--app-accent-write-light), var(--app-accent-write-dark));
   --accent-soft: light-dark(color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--accent) 18%, transparent));
   --accent-hover: light-dark(#0856b8, #6bb0ff);
-  --on-accent: light-dark(#ffffff, #0e1116);
+  --on-accent: #ffffff;
 
   /* Surfaces — Dark mode changes chrome only, never the document page */
-  --workspace: light-dark(#e9e9ec, #1b1b1e);
-  --toolbar-bg: light-dark(rgba(247, 247, 248, 0.88), rgba(37, 37, 40, 0.88));
-  --panel: light-dark(#f6f6f7, #242427);
-  --panel-elevated: light-dark(#ffffff, #2c2c30);
-  --panel-subtle: light-dark(#ededf0, #1f1f22);
+  --workspace: light-dark(#ececef, #18181b);
+  --toolbar-bg: light-dark(rgba(248, 248, 250, 0.78), rgba(34, 34, 38, 0.78));
+  --panel: light-dark(rgba(245, 245, 247, 0.90), rgba(34, 34, 38, 0.90));
+  --panel-elevated: light-dark(rgba(255, 255, 255, 0.88), rgba(44, 44, 49, 0.88));
+  --panel-subtle: light-dark(rgba(235, 235, 239, 0.74), rgba(29, 29, 33, 0.74));
   --page-surface: #ffffff;
+  --specular-top: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.08));
   --control: light-dark(#ffffff, #343439);
   --control-hover: light-dark(#f0f0f3, #3f3f45);
   --control-active: light-dark(#e4e4e9, #494950);
@@ -103,6 +104,21 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --workspace: #18181b;
+  --toolbar-bg: rgba(34, 34, 38, 0.80);
+  --panel: rgba(34, 34, 38, 0.92);
+  --panel-elevated: rgba(44, 44, 49, 0.92);
+  --panel-subtle: rgba(29, 29, 33, 0.78);
+  --control: #343439;
+  --control-hover: #3f3f45;
+  --control-active: #494950;
+  --control-disabled: #2a2a2e;
+  --text: #f2f2f4;
+  --text-secondary: #a6a6ad;
+  --text-tertiary: #787880;
+  --hairline: #3a3a40;
+  --hairline-strong: #4b4b52;
+  --on-accent: #ffffff;
 }
 
 :root[data-theme="system"] {
