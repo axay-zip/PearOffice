@@ -145,8 +145,6 @@ function updatePresenterView() {
   const count = engine.getSlideCount();
   const current = engine.activeSlide + 1;
   $("presenter-slide-pos").textContent = `Slide ${current} of ${count}`;
-  $("presenter-current-label").textContent = `Slide ${current}`;
-  $("presenter-next-label").textContent = current < count ? `Slide ${current + 1}` : "End of Presentation";
   $("presenter-notes-text").value = notesBySlide.get(engine.activeSlide) || "";
 }
 
@@ -155,7 +153,9 @@ function startPresenterView() {
   timerSeconds = 0;
   $("presenter-timer").textContent = "00:00";
   updatePresenterView();
-  engine.startSlideshow("editor_sdk", engine.activeSlide);
+  const mount = $("presenter-demo-mount");
+  if (mount) mount.innerHTML = "";
+  engine.startSlideshow("presenter-demo-mount", engine.activeSlide);
   clearInterval(timerInterval);
   timerInterval = setInterval(() => {
     timerSeconds += 1;
@@ -167,6 +167,8 @@ function startPresenterView() {
 
 function endPresenterView() {
   engine.endSlideshow();
+  const mount = $("presenter-demo-mount");
+  if (mount) mount.innerHTML = "";
   $("presenter-overlay").hidden = true;
   clearInterval(timerInterval);
 }
@@ -252,7 +254,9 @@ async function openCurrentPresentation() {
     $("doc-meta-name").textContent = info.name;
     document.title = `${info.name} – PearOffice Stage`;
     enableControls(true);
-    $("inspector").hidden = false;
+    const wide = window.innerWidth >= 960;
+    $("inspector").hidden = !wide;
+    $("panel-format")?.setAttribute("aria-pressed", String(wide));
     // Let ONLYOFFICE's live rendered thumbnail strip serve as the single clean slide navigator.
     $("navigator").hidden = true;
     $("toggle-navigator").setAttribute("aria-pressed", "false");
@@ -334,8 +338,12 @@ $("presenter-notes-text")?.addEventListener("input", ({ target }) => {
 $("status")?.addEventListener("click", () => { $("status").textContent = ""; });
 engine.addEventListener("engine-notice", ({ detail }) => { $("status").textContent = String(detail || ""); });
 document.addEventListener("keydown", (event) => {
+  const tag = event.target?.tagName;
+  const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable;
   if (!$("presenter-overlay").hidden) {
     if (event.key === "Escape") { event.preventDefault(); endPresenterView(); return; }
+    // Allow Space and Arrow keys when typing inside Presenter Notes.
+    if (typing) return;
     if (event.key === "ArrowRight" || event.key === " ") {
       event.preventDefault();
       engine.nextSlide();

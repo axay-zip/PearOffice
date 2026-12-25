@@ -35,7 +35,8 @@ export class OnlyOfficeCellAdapter extends OfficeEngineAdapter {
     await loadScript("/fonts.js");
     await loadScript(`${ENGINE_ROOT}cell/sdk-all-min.js`);
 
-    const api = new window.AscCommon.SpreadsheetEditorApi({ "id-view": elementId });
+    // Pass id-input so sdkjs/cell wires keyboard cell editing and the formula bar natively.
+    const api = new window.AscCommon.SpreadsheetEditorApi({ "id-view": elementId, "id-input": "formula-input" });
     this.#api = api;
 
     const emit = (name, detail) => this.dispatchEvent(new CustomEvent(name, { detail }));

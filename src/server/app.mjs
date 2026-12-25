@@ -1,10 +1,13 @@
 // Local HTTP host. Listens on loopback only and never contacts another machine.
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { basename, extname, join, normalize, sep } from "node:path";
+import { promisify } from "node:util";
+import { gzip as gzipCallback } from "node:zlib";
+const gzipAsync = promisify(gzipCallback);
 import {
   docxToEditor,
   editorToDocx,
@@ -167,6 +170,7 @@ export async function createApp(config) {
       throw new HttpError(415, `This isn't a ${fmt.ext.toUpperCase()} file`);
     }
     const dir = await mkdtemp(join(tmpdir(), fmt.prefix));
+    await writeFile(join(dir, ".pearoffice-pid"), String(process.pid)).catch(() => {});
     try {
       await writeFile(join(dir, `source.${fmt.ext}`), body);
       await runWithConvertLimit(() =>
@@ -190,6 +194,7 @@ export async function createApp(config) {
       throw new HttpError(404, error.message);
     }
     const dir = await mkdtemp(join(tmpdir(), fmt.prefix));
+    await writeFile(join(dir, ".pearoffice-pid"), String(process.pid)).catch(() => {});
     try {
       await writeFile(join(dir, `source.${fmt.ext}`), built.data);
       await runWithConvertLimit(() =>
@@ -248,15 +253,51 @@ export async function createApp(config) {
     return true;
   }
 
-  async function serveFile(response, root, relative) {
+  const staticCache = new Map();
+  const COMPRESSIBLE = new Set([".js", ".mjs", ".css", ".html", ".json", ".svg", ".txt"]);
+
+  async function serveFile(request, response, root, relative, { cacheable = false } = {}) {
     const path = safeJoin(root, relative);
-    let data;
+    const ext = extname(path).toLowerCase();
+    const type = TYPES[ext] || "application/octet-stream";
+    let info;
     try {
-      data = await readFile(path);
+      info = await stat(path);
     } catch {
       throw new HttpError(404, "Not found");
     }
-    send(response, 200, data, TYPES[extname(path).toLowerCase()] || "application/octet-stream");
+    const cacheKey = `${path}|${info.size}|${info.mtimeMs}`;
+    let entry = staticCache.get(cacheKey);
+    if (!entry) {
+      let data;
+      try {
+        data = await readFile(path);
+      } catch {
+        throw new HttpError(404, "Not found");
+      }
+      const etag = `"${createHash("sha1").update(cacheKey).digest("hex").slice(0, 16)}"`;
+      const canCompress = COMPRESSIBLE.has(ext) && data.length > 4096;
+      const gz = canCompress ? await gzipAsync(data, { level: 5 }) : null;
+      entry = { data, gz, etag };
+      if (cacheable && staticCache.size < 256) staticCache.set(cacheKey, entry);
+    }
+    const cc = cacheable ? "private, max-age=86400" : "no-store";
+    if (cacheable && request.headers["if-none-match"] === entry.etag) {
+      response.writeHead(304, { ...SECURITY_HEADERS, ETag: entry.etag, "Cache-Control": cc });
+      response.end();
+      return;
+    }
+    const acceptsGzip = entry.gz && /\bgzip\b/.test(String(request.headers["accept-encoding"] || ""));
+    const payload = acceptsGzip ? entry.gz : entry.data;
+    const headers = {
+      ...SECURITY_HEADERS,
+      "Content-Type": type,
+      "Cache-Control": cc,
+      ETag: entry.etag,
+      ...(acceptsGzip ? { "Content-Encoding": "gzip", Vary: "Accept-Encoding" } : {}),
+    };
+    response.writeHead(200, headers);
+    response.end(payload);
   }
 
   function send(response, status, data, type) {
@@ -316,13 +357,13 @@ export async function createApp(config) {
         return send(response, 200, JSON.stringify({ closed: await closeDocument(id) }), TYPES[".json"]);
       }
       if (!isWrite && !action) return send(response, 200, JSON.stringify(await describeDocument(id)), TYPES[".json"]);
-      if (!isWrite && action === "content") return serveFile(response, getDocument(id).dir, "Editor.bin");
-      if (!isWrite && action === "media") return serveFile(response, join(getDocument(id).dir, "media"), item);
+      if (!isWrite && action === "content") return serveFile(request, response, getDocument(id).dir, "Editor.bin");
+      if (!isWrite && action === "media") return serveFile(request, response, join(getDocument(id).dir, "media"), item);
       throw new HttpError(405, "Not supported");
     }
 
-    if (area === "stage" && !id && !isWrite) return serveFile(response, config.webDir, "stage.html");
-    if (area === "tables" && !id && !isWrite) return serveFile(response, config.webDir, "tables.html");
+    if (area === "stage" && !id && !isWrite) return serveFile(request, response, config.webDir, "stage.html");
+    if (area === "tables" && !id && !isWrite) return serveFile(request, response, config.webDir, "tables.html");
     if (isWrite) throw new HttpError(405, "Not supported");
     if (area === "fonts.js") return send(response, 200, fonts.script, TYPES[".js"]);
     if (area === "fonts" && id === "list") {
@@ -334,11 +375,11 @@ export async function createApp(config) {
       return send(response, 200, encodeFont(await readFile(path)), "application/octet-stream");
     }
     const rest = parts.slice(1).join("/");
-    if (area === "engine") return serveFile(response, config.engineDir, rest);
-    if (area === "engine-vendor") return serveFile(response, config.engineVendorDir, rest);
-    if (area === "licenses") return serveFile(response, config.licensesDir, rest);
-    if (area === "packages" && config.packagesDir) return serveFile(response, config.packagesDir, rest);
-    return serveFile(response, config.webDir, parts.join("/") || "index.html");
+    if (area === "engine") return serveFile(request, response, config.engineDir, rest, { cacheable: true });
+    if (area === "engine-vendor") return serveFile(request, response, config.engineVendorDir, rest, { cacheable: true });
+    if (area === "licenses") return serveFile(request, response, config.licensesDir, rest, { cacheable: true });
+    if (area === "packages" && config.packagesDir) return serveFile(request, response, config.packagesDir, rest, { cacheable: true });
+    return serveFile(request, response, config.webDir, parts.join("/") || "index.html");
   }
 
   const server = createServer((request, response) => {

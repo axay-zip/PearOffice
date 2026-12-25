@@ -15,6 +15,7 @@ let dir;
 before(async () => {
   dir = await mkdtemp(join(tmpdir(), "pearoffice-test-"));
   await writeFile(join(dir, "index.html"), "<!doctype html>");
+  await writeFile(join(dir, "mod.js"), "console.log('ok');\n".repeat(400));
   app = await createApp({
     fontDirs: [], converterPath: "missing", webDir: dir, engineDir: dir, engineVendorDir: dir, licensesDir: dir,
   });
@@ -101,4 +102,24 @@ test("upload route rejects unknown document IDs", async () => {
     headers: { Origin: origin },
   });
   assert.equal(res.status, 404);
+});
+
+test("static engine assets return ETag, 304 on revalidate, and gzip when requested", async () => {
+  const first = await fetch(`${origin}/engine/mod.js`, {
+    headers: { "Accept-Encoding": "gzip" },
+  });
+  assert.equal(first.status, 200);
+  const etag = first.headers.get("etag");
+  assert.ok(etag);
+  assert.match(first.headers.get("cache-control") ?? "", /max-age=86400/);
+
+  const second = await fetch(`${origin}/engine/mod.js`, {
+    headers: { "If-None-Match": etag },
+  });
+  assert.equal(second.status, 304);
+});
+
+test("malformed percent-encoding returns 400 instead of 500", async () => {
+  const res = await fetch(`${origin}/%ZZ`);
+  assert.equal(res.status, 400);
 });

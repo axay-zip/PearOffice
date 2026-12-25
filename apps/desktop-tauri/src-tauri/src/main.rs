@@ -177,7 +177,8 @@ fn main() {
     let url_str = if state.port > 0 {
         format!("http://127.0.0.1:{}", state.port)
     } else {
-        "http://127.0.0.1:4870".to_string()
+        // Fail closed: never trust whatever unknown process happens to listen on port 4870.
+        "data:text/html;charset=utf-8,<html><body style='font-family:Segoe UI,sans-serif;padding:48px;color:%231d1d1f'><h2>PearOffice could not start its local server</h2><p>Please check that the installation is complete and try again.</p></body></html>".to_string()
     };
     let guard = ServerGuard(Mutex::new(state));
 

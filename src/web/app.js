@@ -391,7 +391,9 @@ async function openCurrentDocument() {
     document.title = `${info.name} – PearOffice Write`;
     window.pearofficeShell?.setWindowTitle?.(`${info.name} – PearOffice Write`);
     enableEditorControls(true);
-    $("inspector").hidden = false;
+    const wide = window.innerWidth >= 960;
+    $("inspector").hidden = !wide;
+    $("panel-format")?.setAttribute("aria-pressed", String(wide));
     populateFontDropdown();
     renderNavigator();
   });

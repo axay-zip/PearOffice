@@ -359,7 +359,9 @@ async function openCurrentWorkbook() {
     $("doc-meta-name").textContent = info.name;
     document.title = `${info.name} – PearOffice Tables`;
     enableControls(true);
-    $("inspector").hidden = false;
+    const wide = window.innerWidth >= 960;
+    $("inspector").hidden = !wide;
+    $("panel-format")?.setAttribute("aria-pressed", String(wide));
     renderSheets();
     refreshColumnSelects();
     const snap = engine.getSelectionSnapshot();

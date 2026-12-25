@@ -4,7 +4,7 @@
 ; bundled Node.js runtime, original templates, and licence notices.
 
 #ifndef AppVersion
-  #define AppVersion "0.2.0"
+  #define AppVersion "0.2.1"
 #endif
 #ifndef StageDir
   #define StageDir "..\dist\stage"
@@ -89,16 +89,12 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   PrevVer: String;
-  ResultCode: Integer;
 begin
   Result := '';
   PrevVer := GetInstalledVersion();
   if PrevVer <> '' then
-  begin
     Log(Format('Updating PearOffice from %s to %s', [PrevVer, '{#AppVersion}']));
-    // Ensure any running shell binary is stopped before overwriting files during silent/interactive updates.
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM pearoffice-tauri.exe /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  end;
+  // Do NOT force-kill running pearoffice-tauri.exe; CloseApplications=yes lets the user save first.
 end;
 
 procedure InitializeWizard();

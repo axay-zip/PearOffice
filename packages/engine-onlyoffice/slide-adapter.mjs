@@ -199,17 +199,14 @@ export class OnlyOfficeSlideAdapter extends OfficeEngineAdapter {
       color.put_g(parseInt(clean.slice(2, 4), 16));
       color.put_b(parseInt(clean.slice(4, 6), 16));
 
-      // Use real engine fill wrapper when available.
+      // Real sdkjs/slide API uses asc_CShapeFill + asc_CFillSolid (slide/api.js:4911, common/apiCommon.js:4566).
       const props = new Asc.CAscSlideProps();
-      let fill = color;
-      if (Asc.asc_CFill && Asc.asc_CSolidFill) {
-        const solid = new Asc.asc_CSolidFill();
-        solid.put_Color?.(color);
-        fill = new Asc.asc_CFill();
-        fill.put_Type?.(Asc.c_oAscFill?.FILL_TYPE_SOLID ?? 1);
-        fill.put_Fill?.(solid);
-      }
-      props.put_background?.(fill);
+      const fill = new Asc.asc_CShapeFill();
+      const solid = new Asc.asc_CFillSolid();
+      solid.asc_putColor(color);
+      fill.asc_putType(Asc.c_oAscFill?.FILL_TYPE_SOLID ?? 1);
+      fill.asc_putFill(solid);
+      props.put_background(fill);
       api.SetSlideProps(props);
     });
   }
@@ -218,24 +215,28 @@ export class OnlyOfficeSlideAdapter extends OfficeEngineAdapter {
     tryEngine(this, "Stage.setSlideTransition", () => {
       const { Asc } = window;
       const api = this.#api;
-      if (!api?.SetSlideProps || !Asc?.CAscSlideProps) return;
+      if (!api?.SetSlideProps || !Asc?.CAscSlideProps || !Asc?.CAscSlideTransition) return;
       const props = new Asc.CAscSlideProps();
-      if (Asc.CAscSlideTransition) {
-        const tr = new Asc.CAscSlideTransition();
-        const typeMap = Asc.c_oAscSlideTransitionType || {};
-        const key = String(name || "none").toLowerCase();
-        tr.put_type?.(typeMap[key] ?? 0);
-        tr.put_duration?.(Math.round(Number(durationSec) * 1000));
-        props.put_transition?.(tr);
-      }
+      const tr = new Asc.CAscSlideTransition();
+      // Enum is c_oAscSlideTransitionTypes (plural) with PascalCase keys (slide/apiDefines.js:109).
+      const typeMap = Asc.c_oAscSlideTransitionTypes || {};
+      const keyMap = { none: "None", dissolve: "Dissolve", push: "Push", fade: "Fade", slide: "Cover", morph: "Morph" };
+      const enumKey = keyMap[String(name || "none").toLowerCase()] || "None";
+      tr.put_TransitionType(typeMap[enumKey] ?? 0);
+      tr.put_TransitionDuration(Math.round(Number(durationSec) * 1000));
+      props.put_transition(tr);
       api.SetSlideProps(props);
     });
   }
 
-  // Native full-screen / embedded slideshow playback
+  selectAll() {
+    tryEngine(this, "Stage.selectAll", () => this.#api?.asc_EditSelectAll?.());
+  }
+
+  // Native slideshow playback inside a visible container (isNoFullScreen=true keeps controls visible).
   startSlideshow(divId, startIndex = this.#activeSlide) {
     return tryEngine(this, "Stage.startSlideshow", () => {
-      this.#api?.StartDemonstration?.(divId, startIndex, undefined, false);
+      this.#api?.StartDemonstration?.(divId, startIndex, undefined, true);
       return true;
     }, false);
   }

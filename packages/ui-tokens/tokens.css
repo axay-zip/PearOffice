@@ -21,7 +21,7 @@
   --on-accent: #ffffff;
 
   /* Surfaces — Dark mode changes chrome only, never the document page */
-  --workspace: light-dark(#e9edf3, #17181c);
+  --workspace: light-dark(#e9edf3, #111215);
   --toolbar-bg: light-dark(rgba(249, 250, 252, 0.84), rgba(30, 31, 36, 0.84));
   --panel: light-dark(rgba(247, 248, 251, 0.94), rgba(32, 33, 38, 0.94));
   --panel-elevated: light-dark(rgba(255, 255, 255, 0.94), rgba(42, 43, 49, 0.94));
