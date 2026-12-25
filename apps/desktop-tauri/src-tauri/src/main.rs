@@ -8,6 +8,12 @@ use std::process::{Child, Command};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "windows")]
+use std::os::windows::process::CommandExt;
+
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 struct ServerGuard(Mutex<Option<Child>>);
 
 impl Drop for ServerGuard {
@@ -29,7 +35,7 @@ fn port_ready() -> bool {
     .is_ok()
 }
 
-fn find_repo_root() -> Option<PathBuf> {
+fn find_app_root() -> Option<PathBuf> {
     let mut starts = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
         if let Some(parent) = exe.parent() {
@@ -52,18 +58,35 @@ fn find_repo_root() -> Option<PathBuf> {
     None
 }
 
+fn find_node_exe(root: &PathBuf) -> PathBuf {
+    let bundled = root.join("runtime").join("node.exe");
+    if bundled.exists() {
+        return bundled;
+    }
+    PathBuf::from("node")
+}
+
 fn ensure_local_host() -> Option<Child> {
     if port_ready() {
         return None;
     }
-    let root = find_repo_root()?;
-    let child = Command::new("node")
-        .arg("src/server/index.mjs")
-        .current_dir(root)
-        .spawn()
-        .ok()?;
+    let root = find_app_root()?;
+    let node_bin = find_node_exe(&root);
+    let mut cmd = Command::new(node_bin);
+    cmd.arg(root.join("src").join("server").join("index.mjs"))
+        .current_dir(&root);
 
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let bundled_x2t = root.join("vendor").join("converter").join("x2t.exe");
+    if std::env::var_os("X2T_PATH").is_none() && bundled_x2t.exists() {
+        cmd.env("X2T_PATH", bundled_x2t);
+    }
+
+    #[cfg(target_os = "windows")]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+
+    let child = cmd.spawn().ok()?;
+
+    let deadline = Instant::now() + Duration::from_secs(15);
     while Instant::now() < deadline {
         if port_ready() {
             break;
